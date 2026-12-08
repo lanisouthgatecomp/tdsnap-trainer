@@ -138,45 +138,58 @@ class ScanEngine {
     this.buttonEls[idx].classList.remove('scan-demo-select');
   }
 
-  /** The one-time "here's what we're looking for" goal preview (Levels 1
-   * and 2). Doesn't add a border or icon -- it pulses the BRIGHTNESS of the
-   * button's own already-rendered pixels, so what glows is the real thing,
-   * not a stand-in graphic. Visually distinct from the scan highlight
-   * (used while actually scanning) and the demo-select flash (used when a
-   * demo "presses" a button), so all three read as different moments. */
-  async glowGoal(buttonId, ms) {
+  /** Turns the slow brightness-pulse "this is the goal" glow on/off for a
+   * specific button. Split into start/stop (rather than a single timed
+   * call) so a caller can hold it for as long as it needs to -- e.g. until
+   * HE presses his hand switch to say he's ready to move on, not a fixed
+   * clock. IMPORTANT: the pulse speed/amplitude live entirely in
+   * style.css's goal-glow-pulse keyframes, deliberately slow and gentle
+   * (he has epilepsy) -- never make this faster or higher-contrast without
+   * rechecking that. */
+  startGlow(buttonId) {
     const idx = this.orderedButtons.findIndex((b) => b.id === buttonId);
-    if (idx === -1) return;
-    this.buttonEls[idx].classList.add('scan-goal-glow');
-    await wait(ms);
-    this.buttonEls[idx].classList.remove('scan-goal-glow');
+    if (idx !== -1) this.buttonEls[idx].classList.add('scan-goal-glow');
   }
 
-  /** The actual teaching moment: the target button glows (brightness-up,
-   * same as glowGoal) and STAYS glowing, while the scan cursor -- the solid
-   * border marking "the thing we are actually on" -- steps forward one
-   * button at a time, exactly like a real hand-switch press would, in the
-   * same order/wraparound live scanning uses. It keeps stepping until the
-   * cursor lines up with the glowing target. This is what actually
-   * demonstrates the "next your way to it" process, instead of just
-   * revealing the answer.
+  stopGlow(buttonId) {
+    const idx = this.orderedButtons.findIndex((b) => b.id === buttonId);
+    if (idx !== -1) this.buttonEls[idx].classList.remove('scan-goal-glow');
+  }
+
+  /** The actual teaching moment: the target button glows and STAYS glowing,
+   * while the scan cursor -- the solid border marking "the thing we are
+   * actually on" -- steps forward one button at a time, exactly like a
+   * real hand-switch press would, in the same order/wraparound live
+   * scanning uses. It keeps stepping until the cursor lines up with the
+   * glowing target. This is what actually demonstrates the "next your way
+   * to it" process, instead of just revealing the answer.
+   *
+   * @param {(button: object) => (void | Promise<void>)} [onVisit] - called
+   *   each time the cursor lands on a NEW button, including the very first
+   *   one it starts from -- lets a caller narrate every button it passes
+   *   on the way, the same audio feedback he'd hear pressing his own hand
+   *   switch. Omit it for a silent step (used by the lightweight per-step
+   *   shimmer nudge, which only announces the target once up front); pass
+   *   it for a full rehearsal (used by the narrated full-path walkthrough).
    *
    * Leaves the glow ON and the cursor sitting on the target when it
    * returns -- deliberately doesn't press it for him. A caller doing a
    * PASSIVE full walkthrough (see prompting-engine.js's _playFullDemo)
    * follows this with its own flashSelect() to simulate that head-switch
    * press too; a caller just nudging him toward his OWN next real press
-   * (Level 1) leaves it right here, lined up and ready. */
-  async demoAdvanceTo(buttonId, stepMs) {
+   * (Level 1's ongoing practice) leaves it right here, lined up and ready. */
+  async demoAdvanceTo(buttonId, stepMs, onVisit) {
     const targetIdx = this.orderedButtons.findIndex((b) => b.id === buttonId);
     if (targetIdx === -1) return;
 
-    this.buttonEls[targetIdx].classList.add('scan-goal-glow');
+    this.startGlow(buttonId);
     if (this.highlightIdx === -1) this._setHighlight(0);
+    if (onVisit) await onVisit(this.orderedButtons[this.highlightIdx]);
 
     while (this.highlightIdx !== targetIdx) {
       await wait(stepMs);
       this._advanceHighlight();
+      if (onVisit) await onVisit(this.orderedButtons[this.highlightIdx]);
     }
     await wait(stepMs);
   }

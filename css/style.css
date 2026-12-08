@@ -147,14 +147,19 @@ main {
 
 /* The target: "the thing we are trying to get to" -- brightens the
    button's own already-rendered pixels (whatever it looks like) rather
-   than overlaying a new color or border. */
+   than overlaying a new color or border.
+
+   SAFETY: he has epilepsy. This must stay a slow, low-contrast throb, not
+   a flash -- a 4s cycle is 0.25Hz, far under any photosensitive-seizure
+   flash-rate threshold, and the brightness swing is kept small on purpose.
+   Never shorten the cycle or widen the swing without that in mind. */
 .scan-button.scan-goal-glow {
-  animation: goal-glow-pulse 0.9s ease-in-out infinite;
+  animation: goal-glow-pulse 4s ease-in-out infinite;
 }
 
 @keyframes goal-glow-pulse {
   0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.6); }
+  50% { filter: brightness(1.2); }
 }
 
 /* "This was just picked" -- a brief, distinct flash only a DEMO uses to
@@ -237,16 +242,17 @@ main {
   line-height: 1.4;
 }
 
+/* Same epilepsy precaution as goal-glow-pulse above: slow, low-amplitude. */
 #storybook-continue-hint {
   margin-top: 28px;
   color: var(--muted);
   font-size: 1rem;
-  animation: continue-hint-pulse 1.4s ease-in-out infinite;
+  animation: continue-hint-pulse 3s ease-in-out infinite;
 }
 
 @keyframes continue-hint-pulse {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 0.9; }
 }
 
 @media (max-width: 600px) {

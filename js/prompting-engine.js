@@ -6,13 +6,18 @@
 // sequence of {pageId, buttonId} steps, and a final utterance. Everything
 // scenario-specific lives in scenarios/*.json.
 //
-// Levels (exactly as specified):
-//   1 - show him the end goal, then show/ask him to find it one step at a
-//       time: for each step, demonstrate "nexting" the scan cursor to the
-//       correct button, then let HIM press the real head switch to select it.
-//   2 - show him the end goal, demonstrate the WHOLE path once front to
-//       back (including the presses), then ask him to do the whole thing
-//       unaided.
+// Levels:
+//   1 - show him the end goal (he advances past it with his own hand
+//       switch, not a timer), then once, slowly, narrate and demonstrate
+//       the WHOLE path front to back -- the same voice he'd hear pressing
+//       his own hand switch, announcing every button it passes on the way,
+//       not just the targets. THEN the ongoing practice begins: for each
+//       step, demonstrate "nexting" the scan cursor to the correct button
+//       (silently -- this is a lighter hint, not another full rehearsal),
+//       and let HIM press the real head switch to select it.
+//   2 - show him the end goal, the same narrated full-path demonstration
+//       Level 1 opens with, then ask him to do the whole thing unaided --
+//       no per-step hints at all.
 //   3 - tell the story only, no goal preview, no demonstration -- let him
 //       find it with no help.
 //
@@ -32,6 +37,24 @@
 // All of this is expected to change shape once his therapy team and his
 // own real use of it surface things we didn't anticipate -- kept as simple
 // and as easy to retune (via config.js) as the mechanics allow.
+
+/** Waits for his next hand-switch press, with no choice involved yet -- the
+ * "I'm ready, show me more" gate used between beats he isn't being asked to
+ * choose anything in (e.g. the goal preview), so HE controls the pace
+ * instead of a fixed timer. Distinct from waitForSelectionOrIdle below,
+ * which is about an actual choice among real page buttons. */
+function waitForHandSwitch() {
+  return new Promise((resolve) => {
+    function handler(e) {
+      if (e.key === CONFIG.HAND_SWITCH_KEY) {
+        e.preventDefault();
+        window.removeEventListener('keydown', handler);
+        resolve();
+      }
+    }
+    window.addEventListener('keydown', handler);
+  });
+}
 
 /** Waits for either his next real selection, or CONFIG.IDLE_REMINDER_MS of
  * silence, whichever comes first. Leaves live input ENABLED either way --
@@ -85,16 +108,16 @@ class PromptingEngine {
 
     await this.storybook.play(scenario.story);
 
-    // Levels 1 and 2 both open with a look at the real end goal before any
-    // guidance starts. Level 3 skips this -- stating the goal and then
-    // helping him look at it would undercut "find it with no help."
+    // Levels 1 and 2 both open with a look at the real end goal, and then
+    // a full narrated walkthrough of the whole path, before anything is
+    // asked of him. Level 3 skips both -- stating the goal and then
+    // showing him around it would undercut "find it with no help."
     if (level === 1 || level === 2) {
       await this._previewGoal();
-    }
-
-    if (level === 2) {
       await this._playFullDemo();
       await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
+      this.onStatus("Now it's your turn.");
+      await speakAsync("Now it's your turn.");
     }
 
     await this._attemptLoop();
@@ -123,18 +146,22 @@ class PromptingEngine {
   }
 
   /** The one-time "here's what we're looking for" beat, once per scenario
-   * attempt, right after the story: cuts to the REAL final page and
-   * glows the REAL final button (brightness-up, no added graphic), then
-   * returns to the start. Not tied to the scan cursor or the path yet --
-   * just "here's the actual thing you're working toward." */
+   * attempt, right after the story: cuts to the REAL final page and glows
+   * the REAL final button (a slow brightness pulse, no added graphic),
+   * then HOLDS -- no fixed timer -- until he presses his own hand switch to
+   * say he's ready to move on. He needs real processing time to take this
+   * in, so the pace is entirely his. Not tied to the scan cursor or the
+   * path yet, just "here's the actual thing you're working toward." */
   async _previewGoal() {
     const last = this.scenario.path[this.scenario.path.length - 1];
     await this._goToPage(last.pageId, { recordHistory: false });
     const btn = this.scanEngine.getButton(last.buttonId);
     if (btn) {
       this.onStatus(`Here's what we're looking for: ${btn.label}`);
-      await speakAsync("Here's what we're looking for.");
-      await this.scanEngine.glowGoal(last.buttonId, CONFIG.GOAL_GLOW_MS);
+      await speakAsync(`Here's what we're looking for: ${btn.label}.`);
+      this.scanEngine.startGlow(last.buttonId);
+      await waitForHandSwitch();
+      this.scanEngine.stopGlow(last.buttonId);
     }
     await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
   }
@@ -151,22 +178,28 @@ class PromptingEngine {
     await this.scanEngine.demoAdvanceTo(buttonId, CONFIG.NUDGE_PULSE_MS);
   }
 
-  /** Walks the whole path as a passive demonstration, from the start page:
-   * for each step, demonstrates nexting the cursor to the correct button
-   * (glowing the whole time), simulates the head-switch press, and then
-   * actually takes the action (so the final step really speaks the target
-   * phrase). Used by Level 2's upfront demo and by the "3 wrong tries"
-   * fallback at any level. */
+  /** Walks the whole path as a passive, narrated rehearsal, from the start
+   * page: for each step, the cursor steps through every button it passes
+   * on the way to the correct one (not just jumping to it), and EACH one
+   * is spoken aloud as the cursor reaches it -- the same voice he'd hear
+   * if he were pressing his own hand switch -- before the cursor simulates
+   * the head-switch press and the action actually happens (so the final
+   * step really speaks the target phrase). This is a full rehearsal, not a
+   * hint; the lighter, silent per-step nudge used during his own ongoing
+   * practice is _nudge(), below. Used by both Levels 1 and 2's opening
+   * walkthrough, and by the "3 wrong tries" fallback at any level. */
   async _playFullDemo() {
     this.scanEngine.disableLiveInput();
     await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
-    this.onStatus('Watch...');
+    this.onStatus('Watch and listen...');
+    await speakAsync("Let's watch the whole thing first.");
     for (const step of this.scenario.path) {
       const btn = this.scanEngine.getButton(step.buttonId);
       if (!btn) continue; // shouldn't happen once pagemap-loader has validated the scenario
-      this.onStatus(`Watch: ${btn.label}`);
-      await speakAsync(`Let's find: ${btn.label}`);
-      await this.scanEngine.demoAdvanceTo(step.buttonId, CONFIG.DEMO_STEP_MS);
+      await this.scanEngine.demoAdvanceTo(step.buttonId, CONFIG.DEMO_STEP_MS, async (visited) => {
+        this.onStatus(visited.label);
+        await speakAsync(visited.label);
+      });
       await this.scanEngine.flashSelect(step.buttonId, 400);
       await this._executeButton(btn);
     }

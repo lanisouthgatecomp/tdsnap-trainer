@@ -43,27 +43,30 @@ const CONFIG = {
 
   // Pause (ms) BETWEEN EACH SIMULATED HAND-SWITCH PRESS while the engine
   // demonstrates "nexting" the scan cursor over to a button -- used for the
-  // full-path walkthrough (Level 2's upfront demo, or the forced demo after
-  // 3 wrong tries). Slower than normal scanning so it's easy to follow as a
-  // "watch me" moment rather than a blur.
+  // full narrated walkthrough that opens both Levels 1 and 2 (and the
+  // forced demo after 3 wrong tries). Slower than normal scanning, and
+  // slower than the per-step nudge below, since this is a full rehearsal
+  // with a voice line at every button, not a quick hint -- give him time to
+  // actually process each one before it moves on.
   DEMO_STEP_MS: 1400,
 
-  // Same pacing, but for Level 1's per-step nudge and the idle-timeout
-  // reminder: how long between each simulated hand-switch press while the
-  // cursor steps toward the correct next button. Unlike the full demo, this
-  // stops once the cursor lines up with the glowing target -- it doesn't
-  // simulate the head-switch press too, so the real press to select it stays
-  // his to make.
+  // Same idea, but for the lighter per-step nudge during his own ongoing
+  // practice (Level 1) and the idle-timeout reminder: how long between each
+  // simulated hand-switch press while the cursor steps toward the correct
+  // next button. Unlike the full walkthrough, this is silent (just the
+  // visual step + the glowing target) and stops once the cursor lines up --
+  // it doesn't simulate the head-switch press too, so the real press to
+  // select it stays his to make.
   NUDGE_PULSE_MS: 900,
 
-  // How long (ms) the one-time "here's what we're looking for" goal preview
-  // sits on the real target button before the app heads back to the start
-  // page -- used by Levels 1 and 2, once per scenario attempt, right after
-  // the story and before any step-by-step guidance. This doesn't draw a new
-  // border or icon; it pulses the brightness of the real button that's
-  // already on screen, so what he sees glow is the actual thing he's
-  // working toward, not a stand-in.
-  GOAL_GLOW_MS: 1800,
+  // NOTE on the "here's what we're looking for" goal preview (Levels 1 and
+  // 2, once per attempt, right after the story): it does NOT run on a
+  // timer. It holds -- glowing -- until he presses his own hand switch to
+  // move on, because he needs real, untimed processing time to take it in.
+  // See prompting-engine.js's _previewGoal(). The glow's pulse speed/
+  // amplitude lives in style.css (goal-glow-pulse) and is deliberately slow
+  // and low-contrast -- he has epilepsy, so that must never become a fast
+  // or high-contrast flash.
 
   // ---- Scenario loading -------------------------------------------------
   // This runs on an iPad (Safari) deployed as a static site from GitHub.
