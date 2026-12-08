@@ -59,6 +59,13 @@ class Storybook {
   _renderLeg(leg) {
     this.textEl.textContent = leg.text;
     this.onLegText(leg.text);
+    // He can't read -- the on-screen text and picture are for Lani/the
+    // therapy team watching, not for him. Every leg has to be SPOKEN or it
+    // has no content for him at all. speakInterrupt (not speakAsync) so a
+    // quick extra hand-switch press can't leave two legs' narration
+    // overlapping and garbled -- it just cuts the old one off cleanly and
+    // starts the new leg's line.
+    speakInterrupt(leg.text);
     this.imageEl.onerror = () => {
       this.imageEl.style.display = 'none';
       this.placeholderEl.style.display = 'flex';

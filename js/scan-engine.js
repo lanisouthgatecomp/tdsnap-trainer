@@ -24,6 +24,38 @@
 //     no added border or icon: "the thing we are trying to get to."
 //   - .scan-demo-select -- a brief distinct flash: "this was just picked,"
 //     used only when a demo simulates the head-switch press itself.
+//
+// Two render modes, picked per page by whether pagemap.json gives it a
+// "background" (a real TD Snap screenshot):
+//   - SCREENSHOT mode (real pages): the actual screenshot is the page --
+//     every button is an invisible-looking "sprite" div, a CSS-sprite crop
+//     of that SAME screenshot positioned in a percentage-based box
+//     (button.region) exactly over where that button really sits. At rest
+//     it's pixel-identical to the screenshot underneath it (same image,
+//     same crop), so nothing looks added -- it's just the real TD Snap
+//     screen. Highlighting/glowing/flashing then apply to that sprite,
+//     which is why they read as "this real button," not a shape drawn over
+//     it. The sprite math (see _spriteStyle) only needs each region's
+//     xPct/yPct/wPct/hPct -- no pixel dimensions -- so it's resolution-
+//     independent by construction.
+//   - GRID mode (pages with no screenshot yet, e.g. a not-yet-photographed
+//     stub): the original plain colored-box-with-text-label renderer, kept
+//     as the fallback so a page nobody's photographed yet still works.
+
+/** Fits the largest box of the given aspect ratio inside (containerW,
+ * containerH) -- used to size a screenshot page so it always shows the
+ * WHOLE screen un-distorted, however the device is rotated or resized,
+ * instead of being stretched to fill the container or spilling off it. */
+function fitAspectBox(containerW, containerH, aspectW, aspectH) {
+  const containerRatio = containerW / containerH;
+  const targetRatio = aspectW / aspectH;
+  if (containerRatio > targetRatio) {
+    const h = containerH;
+    return { w: h * targetRatio, h };
+  }
+  const w = containerW;
+  return { w, h: w / targetRatio };
+}
 
 class ScanEngine {
   /**
@@ -40,8 +72,11 @@ class ScanEngine {
     this.highlightIdx = -1;
     this.liveInputEnabled = false;
     this.onHighlightChange = () => {};
+    this._wrap = null; // the current screenshot-mode page's aspect-ratio box, if any
     this._keyHandler = this._onKeyDown.bind(this);
     window.addEventListener('keydown', this._keyHandler);
+    this._resizeHandler = () => this._refitWrap();
+    window.addEventListener('resize', this._resizeHandler);
   }
 
   /** Optional hook: called with the button object every time the scan
@@ -57,6 +92,7 @@ class ScanEngine {
 
   destroy() {
     window.removeEventListener('keydown', this._keyHandler);
+    window.removeEventListener('resize', this._resizeHandler);
   }
 
   /** Renders a new page's buttons. Does NOT start live scanning -- call
@@ -67,12 +103,108 @@ class ScanEngine {
     this.liveInputEnabled = false;
     this.highlightIdx = -1;
     this.container.innerHTML = '';
+    this._wrap = null;
+
+    if (page.background) {
+      this._renderScreenshotPage(page);
+    } else {
+      this._renderGridPage(page);
+    }
+  }
+
+  /** SCREENSHOT mode: see the big comment at the top of this file. */
+  _renderScreenshotPage(page) {
+    this.container.classList.add('screenshot-mode');
+    this.container.classList.remove('grid-mode');
+
+    const wrap = document.createElement('div');
+    wrap.className = 'page-bg-wrap';
+
+    const bgImg = document.createElement('img');
+    bgImg.className = 'page-bg-image';
+    bgImg.src = page.background;
+    bgImg.alt = page.label || '';
+    wrap.appendChild(bgImg);
+
+    // Reading order: top-to-bottom, left-to-right by real on-screen
+    // position, exactly like a person would scan the real page -- derived
+    // straight from each button's measured region, not a separate row/col
+    // field that could drift out of sync with where it actually is.
+    this.orderedButtons = [...page.buttons].sort(
+      (a, b) => (a.region.yPct - b.region.yPct) || (a.region.xPct - b.region.xPct)
+    );
+
+    this.buttonEls = this.orderedButtons.map((btn) => {
+      const el = document.createElement('div');
+      el.className = 'scan-sprite';
+      el.dataset.buttonId = btn.id;
+      Object.assign(el.style, this._spriteStyle(btn.region, page.background));
+      wrap.appendChild(el);
+      return el;
+    });
+
+    this.container.appendChild(wrap);
+    this._wrap = wrap;
+    this._wrapAspect = this._parseAspect(page.imageAspect);
+    this._refitWrap();
+  }
+
+  /** Computes the CSS for one button's "sprite": a div positioned over its
+   * real on-screen region (as percentages of the page container, matching
+   * its region's xPct/yPct/wPct/hPct) whose background is the SAME
+   * screenshot, scaled/offset so it shows exactly that crop -- the standard
+   * responsive-CSS-sprite formulas, expressed purely in percentages so they
+   * hold at any display size without needing the screenshot's pixel
+   * dimensions at all. At rest this is indistinguishable from the full
+   * screenshot showing through underneath; highlight/glow/flash classes
+   * then target this element, not the (publicly invisible) seam. */
+  _spriteStyle(region, backgroundUrl) {
+    const { xPct, yPct, wPct, hPct } = region;
+    const bgSizeX = 10000 / wPct;
+    const bgSizeY = 10000 / hPct;
+    const bgPosX = (100 - wPct) === 0 ? 0 : (100 * xPct) / (100 - wPct);
+    const bgPosY = (100 - hPct) === 0 ? 0 : (100 * yPct) / (100 - hPct);
+    return {
+      left: `${xPct}%`,
+      top: `${yPct}%`,
+      width: `${wPct}%`,
+      height: `${hPct}%`,
+      backgroundImage: `url(${backgroundUrl})`,
+      backgroundSize: `${bgSizeX}% ${bgSizeY}%`,
+      backgroundPosition: `${bgPosX}% ${bgPosY}%`,
+    };
+  }
+
+  _parseAspect(aspectStr) {
+    if (!aspectStr) return 4 / 3; // all his real screenshots are 4:3 (iPad); a reasonable default
+    const [w, h] = aspectStr.split('/').map(Number);
+    return w && h ? w / h : 4 / 3;
+  }
+
+  /** Re-sizes the current screenshot page's box to the largest it can be
+   * while keeping the real screenshot's aspect ratio and fitting inside the
+   * available space -- called on render and on every window resize/rotate,
+   * so the real screen is always shown whole and undistorted. A no-op in
+   * grid mode or when nothing's rendered yet. */
+  _refitWrap() {
+    if (!this._wrap) return;
+    const { clientWidth, clientHeight } = this.container;
+    if (!clientWidth || !clientHeight) return;
+    const { w, h } = fitAspectBox(clientWidth, clientHeight, this._wrapAspect, 1);
+    this._wrap.style.width = `${w}px`;
+    this._wrap.style.height = `${h}px`;
+  }
+
+  /** GRID mode: the original plain colored-box-with-text-label renderer,
+   * kept only as a fallback for a page nobody's photographed yet (see
+   * pagemap.json's "_stub" pages) -- everything with a real screenshot uses
+   * _renderScreenshotPage above instead. */
+  _renderGridPage(page) {
+    this.container.classList.add('grid-mode');
+    this.container.classList.remove('screenshot-mode');
     this.container.style.setProperty('--grid-rows', page.grid.rows);
     this.container.style.setProperty('--grid-cols', page.grid.cols);
 
-    // Reading order (top-to-bottom, left-to-right) for linear scanning --
-    // matches how a person would naturally read the grid, same as the
-    // Mario game's ScanUI option ordering.
     this.orderedButtons = [...page.buttons].sort((a, b) => (a.row - b.row) || (a.col - b.col));
 
     this.buttonEls = this.orderedButtons.map((btn) => {

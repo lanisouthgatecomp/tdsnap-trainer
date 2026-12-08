@@ -1,116 +1,794 @@
 {
-  "_comment": "REAL page map, built from his actual TD Snap screenshots (IMG_0064 home, IMG_0066 something-wrong, IMG_0067 pain-questions, IMG_0068 where-is-pain, IMG_0069 i-want). The real device turned out FLATTER than the first placeholder guessed: every top-level Home category leads to ONE page of mostly-terminal speak buttons plus a go-back -- there is no deep nesting (e.g. 'where is the pain' is its OWN Home-level category, not something found inside 'Something's Wrong'). 'songs', 'games', 'stories', and 'activity-board' are still STUBS (just a Go Back button) -- their screenshots (0065 = songs, 0070 = games; stories/activity-board not yet photographed) haven't been captured yet, so Home's buttons for them navigate somewhere real but empty rather than being dead links. ASSUMPTION flagged for Lani to correct: every terminal 'speak' button's utterance is assumed to be exactly its visible label text, since the real TTS output can't be verified without hearing the device -- if any of these actually speak something different (e.g. a fuller sentence), let me know which ones and I'll fix just those. Row/col positions below are copied from the real screenshots' layout so the SCAN ORDER (and therefore the training) matches reality, even though rendering still uses plain colored boxes, not the real screenshots as backgrounds, pending the future screenshot-region migration this comment used to describe.",
-
+  "_comment": "REAL page map, rendering each page as its ACTUAL TD Snap screenshot (images/pages/*.png) as the background, with each button's 'region' (xPct/yPct/wPct/hPct, percentages of the screenshot) marking exactly where that real button sits -- so it looks like the real device, not a stand-in grid of colored boxes. Screenshots are IMG_0064 (home), 0066 (something-wrong), 0067 (pain-questions), 0068 (where-is-pain), 0069 (i-want), 0065 (songs), 0070 (games). Regions were measured by detecting each button's actual rectangle in the screenshot pixels (not eyeballed), so they should land precisely -- but let me know if anything looks even slightly off once you see it live. 'stories' and 'activity-board' are still STUBS (just a Go Back button, rendered the old plain-box way) since no screenshot exists for them yet -- send their screenshots (like you did for songs/games) and I'll map them the same way. A few of the Games tiles (whack-a-mole, basketball, alligator, crane truck) have NO visible text on the real button, just a picture -- I guessed a name for narration purposes (see each one's '_guess' note) and those are the ones most likely to need correcting, since I can't read a name that isn't there. As before, every 'speak' button's utterance is assumed to equal its visible label text, since I can't hear the real TTS output.",
   "startPageId": "home",
-
   "pages": {
     "home": {
       "label": "Home",
-      "grid": { "rows": 3, "cols": 5 },
+      "background": "images/pages/home.png",
+      "imageAspect": "2224/1668",
       "buttons": [
-        { "id": "songs",           "label": "songs",             "row": 0, "col": 0, "action": "navigate", "target": "songs" },
-        { "id": "something-wrong", "label": "Something's wrong", "row": 0, "col": 1, "action": "navigate", "target": "something-wrong" },
-        { "id": "pain-questions",  "label": "pain questions",    "row": 0, "col": 2, "action": "navigate", "target": "pain-questions" },
-        { "id": "where-is-pain",   "label": "where is the pain", "row": 0, "col": 4, "action": "navigate", "target": "where-is-pain" },
-        { "id": "i-want",          "label": "I want",            "row": 1, "col": 0, "action": "navigate", "target": "i-want" },
-        { "id": "games",           "label": "Games",             "row": 1, "col": 2, "action": "navigate", "target": "games" },
-        { "id": "stories",         "label": "stories",           "row": 1, "col": 4, "action": "navigate", "target": "stories" },
-        { "id": "activity-board",  "label": "activity board",    "row": 2, "col": 0, "action": "navigate", "target": "activity-board" }
+        {
+          "id": "songs",
+          "label": "songs",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "navigate",
+          "target": "songs"
+        },
+        {
+          "id": "something-wrong",
+          "label": "Something's wrong",
+          "region": {
+            "xPct": 21.94,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "navigate",
+          "target": "something-wrong"
+        },
+        {
+          "id": "pain-questions",
+          "label": "pain questions",
+          "region": {
+            "xPct": 41.95,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "navigate",
+          "target": "pain-questions"
+        },
+        {
+          "id": "where-is-pain",
+          "label": "where is the pain",
+          "region": {
+            "xPct": 81.97,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "navigate",
+          "target": "where-is-pain"
+        },
+        {
+          "id": "i-want",
+          "label": "I want",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "navigate",
+          "target": "i-want"
+        },
+        {
+          "id": "games",
+          "label": "Games",
+          "region": {
+            "xPct": 41.95,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "navigate",
+          "target": "games"
+        },
+        {
+          "id": "stories",
+          "label": "stories",
+          "region": {
+            "xPct": 81.97,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "navigate",
+          "target": "stories"
+        },
+        {
+          "id": "activity-board",
+          "label": "activity board",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 71.28,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "navigate",
+          "target": "activity-board"
+        }
       ]
     },
-
     "something-wrong": {
       "label": "Something Wrong",
-      "grid": { "rows": 3, "cols": 5 },
+      "background": "images/pages/something-wrong.png",
+      "imageAspect": "2224/1668",
       "buttons": [
-        { "id": "i-have-pain",      "label": "I have pain",                "row": 0, "col": 0, "action": "speak", "utterance": "I have pain" },
-        { "id": "need-vented",      "label": "I need to be vented",        "row": 0, "col": 1, "action": "speak", "utterance": "I need to be vented" },
-        { "id": "need-help-cough",  "label": "I need help with my cough",  "row": 0, "col": 2, "action": "speak", "utterance": "I need help with my cough" },
-        { "id": "need-suctioned",   "label": "I need to be suctioned",     "row": 0, "col": 3, "action": "speak", "utterance": "I need to be suctioned" },
-        { "id": "need-help-nose",   "label": "I need help with my nose",   "row": 0, "col": 4, "action": "speak", "utterance": "I need help with my nose" },
-        { "id": "too-hot",          "label": "I'm too hot",                "row": 1, "col": 0, "action": "speak", "utterance": "I'm too hot" },
-        { "id": "too-cold",         "label": "I'm too cold",               "row": 1, "col": 1, "action": "speak", "utterance": "I'm too cold" },
-        { "id": "itchy",            "label": "I'm itchy",                  "row": 1, "col": 2, "action": "speak", "utterance": "I'm itchy" },
-        { "id": "go-back",          "label": "go back",                    "row": 2, "col": 4, "action": "back" }
+        {
+          "id": "i-have-pain",
+          "label": "I have pain",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I have pain"
+        },
+        {
+          "id": "need-vented",
+          "label": "I need to be vented",
+          "region": {
+            "xPct": 21.94,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I need to be vented"
+        },
+        {
+          "id": "need-help-cough",
+          "label": "I need help with my cough",
+          "region": {
+            "xPct": 41.95,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I need help with my cough"
+        },
+        {
+          "id": "need-suctioned",
+          "label": "I need to be suctioned",
+          "region": {
+            "xPct": 61.96,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I need to be suctioned"
+        },
+        {
+          "id": "need-help-nose",
+          "label": "I need help with my nose",
+          "region": {
+            "xPct": 81.97,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I need help with my nose"
+        },
+        {
+          "id": "too-hot",
+          "label": "I'm too hot",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I'm too hot"
+        },
+        {
+          "id": "too-cold",
+          "label": "I'm too cold",
+          "region": {
+            "xPct": 21.94,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I'm too cold"
+        },
+        {
+          "id": "itchy",
+          "label": "I'm itchy",
+          "region": {
+            "xPct": 41.95,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I'm itchy"
+        },
+        {
+          "id": "go-back",
+          "label": "go back",
+          "region": {
+            "xPct": 81.97,
+            "yPct": 71.28,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "back"
+        }
       ]
     },
-
     "pain-questions": {
       "label": "Pain",
-      "grid": { "rows": 1, "cols": 5 },
+      "background": "images/pages/pain-questions.png",
+      "imageAspect": "2224/1668",
       "buttons": [
-        { "id": "my-meds",     "label": "can I have my meds?",      "row": 0, "col": 0, "action": "speak", "utterance": "can I have my meds?" },
-        { "id": "how-long",    "label": "how long?",                "row": 0, "col": 1, "action": "speak", "utterance": "how long?" },
-        { "id": "pain-meds",   "label": "can I have pain meds?",    "row": 0, "col": 2, "action": "speak", "utterance": "can I have pain meds?" },
-        { "id": "something-else", "label": "something else",       "row": 0, "col": 3, "action": "speak", "utterance": "something else" },
-        { "id": "go-back",     "label": "go back",                  "row": 0, "col": 4, "action": "back" }
+        {
+          "id": "my-meds",
+          "label": "can I have my meds?",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "can I have my meds?"
+        },
+        {
+          "id": "how-long",
+          "label": "how long?",
+          "region": {
+            "xPct": 21.94,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "how long?"
+        },
+        {
+          "id": "pain-meds",
+          "label": "can I have pain meds?",
+          "region": {
+            "xPct": 41.95,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "can I have pain meds?"
+        },
+        {
+          "id": "something-else",
+          "label": "something else",
+          "region": {
+            "xPct": 61.96,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "something else"
+        },
+        {
+          "id": "go-back",
+          "label": "go back",
+          "region": {
+            "xPct": 81.97,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "back"
+        }
       ]
     },
-
     "where-is-pain": {
       "label": "WhereIsPain",
-      "grid": { "rows": 2, "cols": 5 },
+      "background": "images/pages/where-is-pain.png",
+      "imageAspect": "2224/1668",
       "buttons": [
-        { "id": "head",         "label": "head",     "row": 0, "col": 0, "action": "speak", "utterance": "head" },
-        { "id": "arm",          "label": "arm",       "row": 0, "col": 1, "action": "speak", "utterance": "arm" },
-        { "id": "chest",        "label": "chest",     "row": 0, "col": 2, "action": "speak", "utterance": "chest" },
-        { "id": "tummy",        "label": "tummy",     "row": 0, "col": 3, "action": "speak", "utterance": "tummy" },
-        { "id": "hip",          "label": "hip",       "row": 0, "col": 4, "action": "speak", "utterance": "hip" },
-        { "id": "leg",          "label": "leg",       "row": 1, "col": 0, "action": "speak", "utterance": "leg" },
-        { "id": "foot",         "label": "foot",      "row": 1, "col": 1, "action": "speak", "utterance": "foot" },
-        { "id": "back-bodypart","label": "back",      "row": 1, "col": 2, "action": "speak", "utterance": "back" },
-        { "id": "go-back",      "label": "Go Back",   "row": 1, "col": 3, "action": "back" }
+        {
+          "id": "head",
+          "label": "head",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "head"
+        },
+        {
+          "id": "arm",
+          "label": "arm",
+          "region": {
+            "xPct": 21.94,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "arm"
+        },
+        {
+          "id": "chest",
+          "label": "chest",
+          "region": {
+            "xPct": 41.95,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "chest"
+        },
+        {
+          "id": "tummy",
+          "label": "tummy",
+          "region": {
+            "xPct": 61.96,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "tummy"
+        },
+        {
+          "id": "hip",
+          "label": "hip",
+          "region": {
+            "xPct": 81.97,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "hip"
+        },
+        {
+          "id": "leg",
+          "label": "leg",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "leg"
+        },
+        {
+          "id": "foot",
+          "label": "foot",
+          "region": {
+            "xPct": 21.94,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "foot"
+        },
+        {
+          "id": "back-bodypart",
+          "label": "back",
+          "region": {
+            "xPct": 41.95,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "back"
+        },
+        {
+          "id": "go-back",
+          "label": "Go Back",
+          "region": {
+            "xPct": 61.96,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "back"
+        }
       ]
     },
-
     "i-want": {
       "label": "I Want",
-      "grid": { "rows": 2, "cols": 5 },
+      "background": "images/pages/i-want.png",
+      "imageAspect": "2224/1668",
       "buttons": [
-        { "id": "cartoons",         "label": "cartoons",                     "row": 0, "col": 0, "action": "speak", "utterance": "cartoons" },
-        { "id": "take-off-brace",   "label": "I want to take off my brace",  "row": 0, "col": 1, "action": "speak", "utterance": "I want to take off my brace" },
-        { "id": "take-off-boots",   "label": "I want to take off my boots",  "row": 0, "col": 2, "action": "speak", "utterance": "I want to take off my boots" },
-        { "id": "be-rolled",        "label": "I want to be rolled",          "row": 0, "col": 3, "action": "speak", "utterance": "I want to be rolled" },
-        { "id": "go-to-bed",        "label": "I want to go to bed",          "row": 0, "col": 4, "action": "speak", "utterance": "I want to go to bed" },
-        { "id": "play",             "label": "I want to play",               "row": 1, "col": 0, "action": "speak", "utterance": "I want to play" },
-        { "id": "read-story",       "label": "I want to read a story",       "row": 1, "col": 1, "action": "speak", "utterance": "I want to read a story" },
-        { "id": "go-back",          "label": "go back",                      "row": 1, "col": 4, "action": "back" }
+        {
+          "id": "cartoons",
+          "label": "cartoons",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "cartoons"
+        },
+        {
+          "id": "take-off-brace",
+          "label": "I want to take off my brace",
+          "region": {
+            "xPct": 21.94,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I want to take off my brace"
+        },
+        {
+          "id": "take-off-boots",
+          "label": "I want to take off my boots",
+          "region": {
+            "xPct": 41.95,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I want to take off my boots"
+        },
+        {
+          "id": "be-rolled",
+          "label": "I want to be rolled",
+          "region": {
+            "xPct": 61.96,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I want to be rolled"
+        },
+        {
+          "id": "go-to-bed",
+          "label": "I want to go to bed",
+          "region": {
+            "xPct": 81.97,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I want to go to bed"
+        },
+        {
+          "id": "play",
+          "label": "I want to play",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I want to play"
+        },
+        {
+          "id": "read-story",
+          "label": "I want to read a story",
+          "region": {
+            "xPct": 21.94,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "I want to read a story"
+        },
+        {
+          "id": "go-back",
+          "label": "go back",
+          "region": {
+            "xPct": 81.97,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "back"
+        }
       ]
     },
-
     "songs": {
-      "_stub": "Not yet photographed (would be IMG_0065). Placeholder so Home's 'songs' button goes somewhere real instead of a dead link.",
-      "label": "Songs (placeholder -- not yet mapped)",
-      "grid": { "rows": 1, "cols": 1 },
+      "label": "Songs",
+      "background": "images/pages/songs.png",
+      "imageAspect": "2224/1668",
       "buttons": [
-        { "id": "go-back", "label": "Go Back", "row": 0, "col": 0, "action": "back" }
+        {
+          "id": "song-five-monkeys",
+          "label": "five little monkeys",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "five little monkeys"
+        },
+        {
+          "id": "song-speckled-frogs",
+          "label": "Five Speckled Frogs",
+          "region": {
+            "xPct": 21.94,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "Five Speckled Frogs"
+        },
+        {
+          "id": "song-five-mice",
+          "label": "five little mice",
+          "region": {
+            "xPct": 41.95,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "five little mice"
+        },
+        {
+          "id": "song-brown-bear",
+          "label": "brown bear",
+          "region": {
+            "xPct": 61.96,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "brown bear"
+        },
+        {
+          "id": "song-red-planes",
+          "label": "five red planes",
+          "region": {
+            "xPct": 81.97,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "five red planes"
+        },
+        {
+          "id": "song-players",
+          "label": "five players",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "five players"
+        },
+        {
+          "id": "song-brown-teddies",
+          "label": "five brown teddies",
+          "region": {
+            "xPct": 21.94,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "five brown teddies"
+        },
+        {
+          "id": "song-dinosaurs",
+          "label": "five big dinosaurs",
+          "region": {
+            "xPct": 41.95,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "five big dinosaurs"
+        },
+        {
+          "id": "song-sharks",
+          "label": "five sharks swimming",
+          "region": {
+            "xPct": 61.96,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "five sharks swimming"
+        },
+        {
+          "id": "go-back",
+          "label": "go back",
+          "region": {
+            "xPct": 81.97,
+            "yPct": 71.28,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "back"
+        }
       ]
     },
-
     "games": {
-      "_stub": "Not yet photographed (would be IMG_0070). Placeholder so Home's 'Games' button goes somewhere real instead of a dead link.",
-      "label": "Games (placeholder -- not yet mapped)",
-      "grid": { "rows": 1, "cols": 1 },
+      "label": "iPad Games",
+      "background": "images/pages/games.png",
+      "imageAspect": "2224/1668",
       "buttons": [
-        { "id": "go-back", "label": "Go Back", "row": 0, "col": 0, "action": "back" }
+        {
+          "id": "game-baseball",
+          "label": "baseball",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "baseball"
+        },
+        {
+          "id": "game-ice-hockey",
+          "label": "ice hockey",
+          "region": {
+            "xPct": 21.94,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "ice hockey"
+        },
+        {
+          "id": "game-mario",
+          "label": "Mario",
+          "region": {
+            "xPct": 41.95,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "Mario"
+        },
+        {
+          "id": "game-treasure",
+          "label": "Treasure game",
+          "region": {
+            "xPct": 61.96,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "Treasure game"
+        },
+        {
+          "id": "game-whack-a-mole",
+          "label": "whack-a-mole",
+          "region": {
+            "xPct": 81.97,
+            "yPct": 8.63,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "whack-a-mole",
+          "_guess": "This tile has no visible text, just a mole/monster + frying pan picture -- guessed the name, please correct"
+        },
+        {
+          "id": "game-basketball",
+          "label": "basketball",
+          "region": {
+            "xPct": 1.98,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "basketball",
+          "_guess": "This tile has no visible text, just a picture of basketball players -- guessed the name, please correct"
+        },
+        {
+          "id": "game-alligator",
+          "label": "alligator",
+          "region": {
+            "xPct": 21.94,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "alligator",
+          "_guess": "This tile has no visible text, just a picture of an alligator -- guessed the name, please correct"
+        },
+        {
+          "id": "game-crane-truck",
+          "label": "crane truck",
+          "region": {
+            "xPct": 41.95,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "crane truck",
+          "_guess": "This tile has no visible text, just a picture of a crane/truck -- guessed the name, please correct"
+        },
+        {
+          "id": "game-soccer",
+          "label": "soccer",
+          "region": {
+            "xPct": 61.96,
+            "yPct": 39.93,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "speak",
+          "utterance": "soccer"
+        },
+        {
+          "id": "go-back",
+          "label": "go back",
+          "region": {
+            "xPct": 81.97,
+            "yPct": 71.28,
+            "wPct": 16.05,
+            "hPct": 26.08
+          },
+          "action": "back"
+        }
       ]
     },
-
     "stories": {
       "_stub": "Not yet photographed -- no screenshot ID given yet. Placeholder so Home's 'stories' button goes somewhere real instead of a dead link.",
       "label": "Stories (placeholder -- not yet mapped)",
-      "grid": { "rows": 1, "cols": 1 },
+      "grid": {
+        "rows": 1,
+        "cols": 1
+      },
       "buttons": [
-        { "id": "go-back", "label": "Go Back", "row": 0, "col": 0, "action": "back" }
+        {
+          "id": "go-back",
+          "label": "Go Back",
+          "row": 0,
+          "col": 0,
+          "action": "back"
+        }
       ]
     },
-
     "activity-board": {
       "_stub": "Not yet photographed -- no screenshot ID given yet. Placeholder so Home's 'activity board' button goes somewhere real instead of a dead link.",
       "label": "Activity Board (placeholder -- not yet mapped)",
-      "grid": { "rows": 1, "cols": 1 },
+      "grid": {
+        "rows": 1,
+        "cols": 1
+      },
       "buttons": [
-        { "id": "go-back", "label": "Go Back", "row": 0, "col": 0, "action": "back" }
+        {
+          "id": "go-back",
+          "label": "Go Back",
+          "row": 0,
+          "col": 0,
+          "action": "back"
+        }
       ]
     }
   }

@@ -162,10 +162,20 @@ main {
 
 #scan-grid {
   flex: 1;
+  display: flex; /* screenshot mode centers one aspect-ratio box; grid mode overrides this below */
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* ---- GRID mode: fallback for a page with no real screenshot yet ---- */
+#scan-grid.grid-mode {
   display: grid;
   grid-template-rows: repeat(var(--grid-rows, 2), 1fr);
   grid-template-columns: repeat(var(--grid-cols, 2), 1fr);
   gap: 14px;
+  width: 100%;
+  height: 100%;
 }
 
 .scan-button {
@@ -216,6 +226,62 @@ main {
   background: var(--demo-select);
   border-color: var(--demo-select);
   color: #06210a;
+}
+
+/* ---- SCREENSHOT mode: the real TD Snap page, see scan-engine.js's header
+   comment for the full picture. ---- */
+
+/* The aspect-ratio box holding one page's real screenshot -- sized in JS
+   (see ScanEngine._refitWrap) to the largest it can be while keeping the
+   screenshot's true proportions, so it's never stretched or cropped. */
+.page-bg-wrap {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.page-bg-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* One button's sprite: a same-image crop positioned exactly over where that
+   real button sits. Pixel-identical to the screenshot underneath at rest --
+   .scan-highlight/.scan-goal-glow/.scan-demo-select below are what make it
+   visible, and ONLY those, never a resting-state outline, so the page reads
+   as the real device until he's actually scanning it. */
+.scan-sprite {
+  position: absolute;
+  background-repeat: no-repeat;
+}
+
+/* Cursor, on a sprite: an INSET outline rather than a border, so it never
+   changes the box's size/position and therefore never nudges the sprite's
+   background-image crop out of alignment with the screenshot underneath. */
+.scan-sprite.scan-highlight {
+  outline: 5px solid var(--highlight);
+  outline-offset: -5px;
+  box-shadow: 0 0 0 5px rgba(255, 210, 63, 0.35) inset;
+}
+
+/* Goal glow, on a sprite: identical brightness pulse to grid mode's, and
+   the same epilepsy-safety note applies -- see goal-glow-pulse above. */
+.scan-sprite.scan-goal-glow {
+  animation: goal-glow-pulse 4s ease-in-out infinite;
+}
+
+/* "This was just picked," on a sprite: can't swap the background color
+   without hiding the real button underneath, so this uses a bright outline
+   + a brief brightness/saturation bump instead -- still a clearly distinct
+   one-off flash, just one that keeps the real picture visible under it. */
+.scan-sprite.scan-demo-select {
+  outline: 6px solid var(--demo-select);
+  outline-offset: -6px;
+  filter: brightness(1.15) saturate(1.35);
 }
 
 #complete-banner {
