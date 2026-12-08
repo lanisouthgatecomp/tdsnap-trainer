@@ -12,9 +12,12 @@
 //       the WHOLE path front to back -- the same voice he'd hear pressing
 //       his own hand switch, announcing every button it passes on the way,
 //       not just the targets. THEN the ongoing practice begins: for each
-//       step, demonstrate "nexting" the scan cursor to the correct button
-//       (silently -- this is a lighter hint, not another full rehearsal),
-//       and let HIM press the real head switch to select it.
+//       step, the correct button glows (green, throbbing -- "the thing
+//       we're looking for") on the real page, and HE scans his own way to
+//       it with his own hand switch and presses the real head switch to
+//       select it -- the system names the target once but never moves the
+//       cursor for him here; that would do the finding FOR him, which is
+//       the one thing Stage 4 ("he needs to find it himself") is for.
 //   2 - show him the end goal, the same narrated full-path demonstration
 //       Level 1 opens with, then ask him to do the whole thing unaided --
 //       no per-step hints at all.
@@ -166,16 +169,27 @@ class PromptingEngine {
     await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
   }
 
-  /** Level 1 / idle-timeout cue: demonstrates "nexting" the scan cursor
-   * over to the correct next button (which glows the whole time) until
-   * the two line up -- then stops, leaving it lined up and live, so the
-   * real head-switch press to select it is his to make. */
+  /** Level 1 / idle-timeout cue for Stage 4 ("he needs to find it himself,"
+   * Lani's own name for this part): names the target out loud and sets it
+   * glowing (the green throb -- see scan-engine.js's header), and does
+   * NOTHING else. It deliberately does NOT touch the cursor. That used to
+   * demoAdvanceTo() the cursor over to the target for him, which Lani
+   * caught doing exactly what this stage isn't supposed to do (find it FOR
+   * him) and leaving live input picking up wherever that landed instead of
+   * at the start. Now the cursor is untouched here, so the live red cursor
+   * that waitForSelectionOrIdle()'s enableLiveInput() starts right after
+   * this always begins at the page's first button (nothing highlighted it
+   * first), and he scans his own way to the glowing target with his own
+   * hand switch, hearing each button named as he passes it. Called again,
+   * unchanged, on every idle-timeout re-nudge -- re-stating the name and
+   * re-applying an already-applied glow is harmless and just restates the
+   * reminder without moving anything under him. */
   async _nudge(buttonId) {
     const btn = this.scanEngine.getButton(buttonId);
     if (!btn) return;
     this.onStatus(`Let's find: ${btn.label}`);
     await speakAsync(`Let's find: ${btn.label}`);
-    await this.scanEngine.demoAdvanceTo(buttonId, CONFIG.NUDGE_PULSE_MS);
+    this.scanEngine.startGlow(buttonId);
   }
 
   /** Walks the whole path as a passive, narrated rehearsal, from the start

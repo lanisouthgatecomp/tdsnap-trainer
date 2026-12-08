@@ -12,9 +12,16 @@
   --muted: #9aa5b1;
   --button-bg: #2a3444;
   --button-border: #3c4859;
-  --highlight: #ffd23f;
+  /* Four cues, four colors, never reused for anything else -- see
+     scan-engine.js's header comment for what each one means and why. If
+     his therapy team wants different colors for his specific vision needs
+     (cortical visual impairment), these four lines are the only thing that
+     needs to change. */
+  --highlight: #ff1a1a;      /* RED: the live cursor -- "you are here" */
+  --demo-cursor: #ff9a3c;    /* ORANGE: the system's cursor, Stage 3 only */
+  --goal-glow: #3ddc5a;      /* GREEN: the target, throbbing (Stages 2 & 4) */
+  --demo-select: #ffffff;    /* WHITE: "this was just picked," Stage 3 only */
   --highlight-text: #1b212b;
-  --demo-select: #4caf50;
   --accent: #5b8def;
   --danger: #e05d5d;
 }
@@ -193,35 +200,63 @@ main {
   transition: background 0.1s, border-color 0.1s, transform 0.1s;
 }
 
-/* The scan cursor: "the thing we are actually on" -- a solid border, not a
-   fill, so it never changes how a button's own pixels look (that's
+/* The LIVE cursor: "the thing YOU are actually on" -- a solid RED border,
+   not a fill, so it never changes how a button's own pixels look (that's
    .scan-goal-glow's job) and reads cleanly even layered on top of it when
-   the cursor and the goal line up on the same button. */
+   the cursor and the goal line up on the same button. Only ever shown
+   while liveInputEnabled is true (his own real presses) -- see
+   scan-engine.js's _setHighlight. */
 .scan-button.scan-highlight {
   border: 4px solid var(--highlight);
-  box-shadow: 0 0 0 3px rgba(255, 210, 63, 0.35);
+  box-shadow: 0 0 0 3px rgba(255, 26, 26, 0.35);
 }
 
-/* The target: "the thing we are trying to get to" -- brightens the
-   button's own already-rendered pixels (whatever it looks like) rather
-   than overlaying a new color or border.
+/* The SYSTEM's cursor: "this is what's being shown to you," a dashed
+   ORANGE border -- used only for Stage 3's full narrated walkthrough, so
+   it can never be mistaken for the live red "you are in control" cursor
+   even though it's the exact same cursor mechanics underneath. */
+.scan-button.scan-demo-cursor {
+  border: 4px dashed var(--demo-cursor);
+  box-shadow: 0 0 0 3px rgba(255, 154, 60, 0.35);
+}
+
+/* The GOAL: "the thing we are trying to get to" -- a translucent GREEN
+   layer painted OVER the button's own pixels via ::after (not a filter on
+   the button itself), whose opacity throbs slowly from dark to light and
+   back. Lani asked for exactly this, in these words, after the earlier
+   brightness-pulse version proved too subtle against a busy real
+   screenshot for a child with cortical visual impairment -- a tinted
+   overlay you can still see the real button's shape through reads far
+   more clearly than a brightness tweak did.
 
    SAFETY: he has epilepsy. This must stay a slow, low-contrast throb, not
    a flash -- a 4s cycle is 0.25Hz, far under any photosensitive-seizure
-   flash-rate threshold, and the brightness swing is kept small on purpose.
-   Never shorten the cycle or widen the swing without that in mind. */
+   flash-rate threshold, and it's a pure opacity change (no color shift, no
+   added flicker). Never shorten the cycle or widen the swing without that
+   in mind. */
 .scan-button.scan-goal-glow {
-  animation: goal-glow-pulse 4s ease-in-out infinite;
+  position: relative;
 }
 
-@keyframes goal-glow-pulse {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.2); }
+.scan-button.scan-goal-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--goal-glow);
+  pointer-events: none;
+  animation: goal-glow-throb 4s ease-in-out infinite;
 }
 
-/* "This was just picked" -- a brief, distinct flash only a DEMO uses to
-   simulate a head-switch press; his own real presses act immediately with
-   no flash. */
+@keyframes goal-glow-throb {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.55; }
+}
+
+/* "This was just picked" -- a brief WHITE flash only a DEMO (Stage 3) uses
+   to simulate a head-switch press; his own real presses act immediately
+   with no flash. Deliberately not green, so it's never confused with the
+   goal glow possibly sitting on a neighboring button at the same time. */
 .scan-button.scan-demo-select {
   background: var(--demo-select);
   border-color: var(--demo-select);
@@ -259,29 +294,47 @@ main {
   background-repeat: no-repeat;
 }
 
-/* Cursor, on a sprite: an INSET outline rather than a border, so it never
-   changes the box's size/position and therefore never nudges the sprite's
-   background-image crop out of alignment with the screenshot underneath. */
+/* Live cursor, on a sprite: an INSET outline rather than a border, so it
+   never changes the box's size/position and therefore never nudges the
+   sprite's background-image crop out of alignment with the screenshot
+   underneath. RED, only while liveInputEnabled is true. */
 .scan-sprite.scan-highlight {
   outline: 5px solid var(--highlight);
   outline-offset: -5px;
-  box-shadow: 0 0 0 5px rgba(255, 210, 63, 0.35) inset;
+  box-shadow: 0 0 0 5px rgba(255, 26, 26, 0.35) inset;
 }
 
-/* Goal glow, on a sprite: identical brightness pulse to grid mode's, and
-   the same epilepsy-safety note applies -- see goal-glow-pulse above. */
-.scan-sprite.scan-goal-glow {
-  animation: goal-glow-pulse 4s ease-in-out infinite;
+/* System cursor, on a sprite: same inset-outline treatment, dashed ORANGE,
+   Stage 3 only -- see the grid-mode .scan-demo-cursor rule above. */
+.scan-sprite.scan-demo-cursor {
+  outline: 5px dashed var(--demo-cursor);
+  outline-offset: -5px;
+  box-shadow: 0 0 0 5px rgba(255, 154, 60, 0.35) inset;
+}
+
+/* Goal glow, on a sprite: the same translucent-GREEN throbbing overlay as
+   grid mode, via ::after so it sits on top of the sprite's background-image
+   crop without disturbing it. Same epilepsy-safety note applies -- see
+   goal-glow-throb above. */
+.scan-sprite.scan-goal-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--goal-glow);
+  pointer-events: none;
+  animation: goal-glow-throb 4s ease-in-out infinite;
 }
 
 /* "This was just picked," on a sprite: can't swap the background color
-   without hiding the real button underneath, so this uses a bright outline
-   + a brief brightness/saturation bump instead -- still a clearly distinct
-   one-off flash, just one that keeps the real picture visible under it. */
+   without hiding the real button underneath, so this uses a bright WHITE
+   outline + a brief brightness bump instead -- still a clearly distinct
+   one-off flash (Stage 3 only), just one that keeps the real picture
+   visible under it, and never green so it can't be confused with a
+   neighboring goal glow. */
 .scan-sprite.scan-demo-select {
   outline: 6px solid var(--demo-select);
   outline-offset: -6px;
-  filter: brightness(1.15) saturate(1.35);
+  filter: brightness(1.3) saturate(1.1);
 }
 
 #complete-banner {

@@ -30,15 +30,19 @@ class DebugRunner {
   }
 
   /** Begins free navigation from the given page (defaults to the app's real
-   * start page). Wires the scan engine's highlight-change hook to speak each
-   * button's label out loud as the cursor reaches it, and its select hook to
-   * actually run whatever that button really does. */
+   * start page). Wires the scan engine's highlight-change hook to update the
+   * on-screen status caption as the cursor reaches each button, and its
+   * select hook to actually run whatever that button really does. NOTE:
+   * this no longer speaks the label itself -- ScanEngine now does that for
+   * EVERY live highlight move (any page, not just here), since that was a
+   * real gap in the main training flow too ("it does not voice what my
+   * selection is on each 'next'"). Debug Mode is always live, so speaking
+   * it again here would just double it up. */
   start(pageId) {
     this.pageHistory = [];
     this.currentPageId = null;
     this.scanEngine.setOnHighlightChange((btn) => {
       this.onStatus(`[Debug] On "${this.scanEngine.page.label}" -- highlighted: ${btn.label}`);
-      speakInterrupt(btn.label);
     });
     this.scanEngine.setOnSelect(this._onSelectBound);
     this._goToPage(pageId || this.pageMap.startPageId, { recordHistory: false });

@@ -16,14 +16,68 @@
 //     state, so a demo can run (or his real presses can be ignored
 //     mid-demo) without the two fighting over the same highlight.
 //
-// Three distinct visual cues, never conflated:
-//   - .scan-highlight -- a solid border: "the thing we are actually on"
-//     (the scan cursor), whether that's really him scanning or a demo
-//     stepping through it for him.
-//   - .scan-goal-glow -- a brightness pulse on the button's OWN pixels,
-//     no added border or icon: "the thing we are trying to get to."
-//   - .scan-demo-select -- a brief distinct flash: "this was just picked,"
-//     used only when a demo simulates the head-switch press itself.
+// Four distinct visual cues, never conflated (Lani: the live cursor and the
+// demo/hint cursor used to share one look -- fixed so they never do again):
+//   - .scan-highlight -- a solid BRIGHT RED border: "the thing YOU are
+//     actually on right now," used ONLY while liveInputEnabled is true,
+//     i.e. only for his own real hand/head-switch presses. This cursor
+//     now also SPEAKS the button's label every time it lands on one
+//     (see _setHighlight) -- his own presses were silent before, which
+//     Lani flagged directly.
+//   - .scan-demo-cursor -- a dashed ORANGE border: "this is the system
+//     showing you something," used ONLY while liveInputEnabled is false.
+//     As of Stage 4's redesign (below) this now applies ONLY to Stage 3,
+//     the full narrated walkthrough that demoAdvanceTo() steps through --
+//     Stage 4's per-step hint no longer moves the cursor at all, so this
+//     class no longer appears there. Same underlying cursor state/position
+//     as .scan-highlight, just a deliberately different look so it's never
+//     mistaken for "this is you, in control" (red is reserved for that).
+//   - .scan-goal-glow -- "the thing we are trying to get to": a
+//     light-GREEN, semi-transparent layer painted OVER the button's own
+//     pixels (an ::after overlay, not a filter on the image itself) whose
+//     OPACITY throbs slowly from dark to light and back. Lani asked for
+//     this directly, in these terms, after the earlier brightness-pulse
+//     version turned out too subtle to spot against a busy real screenshot
+//     for a child with cortical visual impairment -- a tinted layer you can
+//     still see the real button's shape through reads far more clearly
+//     than a brightness tweak. Used in TWO places: Stage 2's goal preview
+//     (_previewGoal) and Stage 4's "find it yourself" hint (_nudge) -- see
+//     the Stage 4 note below for why it's alone there, with no cursor.
+//   - .scan-demo-select -- a brief WHITE flash: "this was just picked,"
+//     used only when a demo simulates the head-switch press itself
+//     (Stage 3's walkthrough). Deliberately NOT green, so it can never be
+//     mistaken for the goal glow sitting on a neighboring button.
+//
+// STAGE 4 REDESIGN ("he needs to find it himself" -- Lani's own name for
+// this stage): _nudge() used to silently drive the cursor to the target
+// with demoAdvanceTo(), then hand control back from wherever it landed.
+// Lani caught both problems this caused -- it did the finding FOR him, and
+// then live input picked up mid-page instead of at the start -- and asked
+// for the opposite: no cursor animation at all here, just the green throb
+// sitting on the real target while he scans the page himself from button
+// one with his own hand switch, hearing each one named as he passes it.
+// So _nudge() now only speaks the target's name and calls startGlow() --
+// it never touches the cursor -- and the live red cursor that follows
+// always starts at the page's first button (enableLiveInput()'s existing
+// "if nothing is highlighted yet, start at 0" rule), because nothing
+// upstream of it moved the highlight first. Stage 3 is unaffected: it's
+// still a full system-driven demo, so .scan-demo-cursor's stepping stays
+// exactly as it was.
+//
+// Picking red/orange/green/white was a reasonable first pass for strong,
+// unambiguous contrast against each other and against real TD Snap button
+// colors -- not a clinical judgment. If his therapy team wants different
+// colors for his specific vision needs, they're the four CSS custom
+// properties --highlight / --demo-cursor / --goal-glow / --demo-select at
+// the top of style.css, nothing else needs to change.
+//
+// SAFETY: he has epilepsy. The goal glow's throb is a pure opacity
+// animation (no color shift, no added flicker) on the same slow ~4s
+// cycle the old brightness pulse used -- swapping the technique (overlay
+// instead of filter) did not change the timing/amplitude safety budget.
+// Never speed up or add a second overlapping animation to a glowing
+// button without re-reading this note and goal-glow-throb's keyframes in
+// style.css.
 //
 // Two render modes, picked per page by whether pagemap.json gives it a
 // "background" (a real TD Snap screenshot):
@@ -246,12 +300,27 @@ class ScanEngine {
     this._setHighlight(next);
   }
 
+  /** Moves the cursor to a given button index (or -1 for "nothing"),
+   * painting it as the RED "this is you" cursor while liveInputEnabled is
+   * true, or the ORANGE dashed "this is the system" cursor otherwise --
+   * see the file header for why those must never share a look. Live moves
+   * also speak the button's label immediately (speakInterrupt, not
+   * speakAsync -- a fast run of hand-switch presses must never pile up a
+   * backlog of queued speech): his own presses were silent before this,
+   * which Lani flagged directly ("it does not voice what my selection is
+   * on each 'next'"). Demo/system-driven moves (liveInputEnabled false)
+   * stay silent here because those callers (the Stage 3 walkthrough, via
+   * demoAdvanceTo's onVisit) already narrate deliberately, in full and in
+   * order with speakAsync -- speaking again here would double it up. */
   _setHighlight(idx) {
-    this.buttonEls.forEach((el) => el.classList.remove('scan-highlight'));
+    this.buttonEls.forEach((el) => el.classList.remove('scan-highlight', 'scan-demo-cursor'));
     this.highlightIdx = idx;
     if (idx >= 0) {
-      this.buttonEls[idx].classList.add('scan-highlight');
-      this.onHighlightChange(this.orderedButtons[idx]);
+      const cursorClass = this.liveInputEnabled ? 'scan-highlight' : 'scan-demo-cursor';
+      this.buttonEls[idx].classList.add(cursorClass);
+      const btn = this.orderedButtons[idx];
+      this.onHighlightChange(btn);
+      if (this.liveInputEnabled) speakInterrupt(btn.label);
     }
   }
 
@@ -315,16 +384,16 @@ class ScanEngine {
    *   each time the cursor lands on a NEW button, including the very first
    *   one it starts from -- lets a caller narrate every button it passes
    *   on the way, the same audio feedback he'd hear pressing his own hand
-   *   switch. Omit it for a silent step (used by the lightweight per-step
-   *   shimmer nudge, which only announces the target once up front); pass
-   *   it for a full rehearsal (used by the narrated full-path walkthrough).
+   *   switch.
    *
-   * Leaves the glow ON and the cursor sitting on the target when it
-   * returns -- deliberately doesn't press it for him. A caller doing a
-   * PASSIVE full walkthrough (see prompting-engine.js's _playFullDemo)
-   * follows this with its own flashSelect() to simulate that head-switch
-   * press too; a caller just nudging him toward his OWN next real press
-   * (Level 1's ongoing practice) leaves it right here, lined up and ready. */
+   * As of the Stage 4 redesign, this is used ONLY by Stage 3's full,
+   * passive, narrated walkthrough (prompting-engine.js's _playFullDemo) --
+   * Stage 4's per-step hint (_nudge) no longer calls this at all, since
+   * Lani asked for that stage to never move the cursor for him, only glow
+   * the target and let him scan his own way there. Leaves the glow ON and
+   * the cursor sitting on the target when it returns -- deliberately
+   * doesn't press it for him; _playFullDemo follows this with its own
+   * flashSelect() to simulate that head-switch press too. */
   async demoAdvanceTo(buttonId, stepMs, onVisit) {
     const targetIdx = this.orderedButtons.findIndex((b) => b.id === buttonId);
     if (targetIdx === -1) return;

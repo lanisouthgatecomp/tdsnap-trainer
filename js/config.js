@@ -50,21 +50,20 @@ const CONFIG = {
   // actually process each one before it moves on.
   DEMO_STEP_MS: 1400,
 
-  // Same idea, but for the lighter per-step nudge during his own ongoing
-  // practice (Level 1) and the idle-timeout reminder: how long between each
-  // simulated hand-switch press while the cursor steps toward the correct
-  // next button. Unlike the full walkthrough, this is silent (just the
-  // visual step + the glowing target) and stops once the cursor lines up --
-  // it doesn't simulate the head-switch press too, so the real press to
-  // select it stays his to make.
-  NUDGE_PULSE_MS: 900,
-
+  // NOTE on the per-step hint during his own ongoing practice (Level 1) and
+  // the idle-timeout reminder (prompting-engine.js's _nudge()): there used
+  // to be a NUDGE_PULSE_MS here, for the cursor auto-stepping over to the
+  // target. That's gone -- Lani asked for Stage 4 ("he needs to find it
+  // himself") to never move the cursor for him, only glow the target and
+  // let him scan his own way there. No timing knob needed for a hint that's
+  // just "name it, glow it, wait."
+  //
   // NOTE on the "here's what we're looking for" goal preview (Levels 1 and
   // 2, once per attempt, right after the story): it does NOT run on a
   // timer. It holds -- glowing -- until he presses his own hand switch to
   // move on, because he needs real, untimed processing time to take it in.
-  // See prompting-engine.js's _previewGoal(). The glow's pulse speed/
-  // amplitude lives in style.css (goal-glow-pulse) and is deliberately slow
+  // See prompting-engine.js's _previewGoal(). The glow's throb speed/
+  // amplitude lives in style.css (goal-glow-throb) and is deliberately slow
   // and low-contrast -- he has epilepsy, so that must never become a fast
   // or high-contrast flash.
 
