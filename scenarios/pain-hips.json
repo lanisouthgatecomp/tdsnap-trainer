@@ -1,15 +1,14 @@
 {
   "id": "pain-hips",
-  "mode": "something-wrong",
+  "mode": "where-is-pain",
   "story": [
     { "text": "The bear was sitting in his chair.", "image": "bear-sitting.png" },
     { "text": "It was okay for a while.", "image": "bear-okay.png" },
-    { "text": "But then the bear started having pain in his hips.", "image": "bear-pain-hips.png" }
+    { "text": "But then his hip started to hurt.", "image": "bear-hip-hurts.png" }
   ],
   "path": [
-    { "pageId": "home", "buttonId": "something-wrong" },
-    { "pageId": "something-wrong", "buttonId": "i-have-pain" },
-    { "pageId": "where-is-pain", "buttonId": "hips" }
+    { "pageId": "home", "buttonId": "where-is-pain" },
+    { "pageId": "where-is-pain", "buttonId": "hip" }
   ],
-  "finalUtterance": "I have pain in my hips"
+  "finalUtterance": "hip"
 }

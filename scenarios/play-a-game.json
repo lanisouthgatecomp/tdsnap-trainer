@@ -1,14 +1,14 @@
 {
   "id": "play-a-game",
-  "mode": "activities",
+  "mode": "i-want",
   "story": [
     { "text": "The bear finished all of his chores.", "image": "bear-chores-done.png" },
     { "text": "Now it was free time.", "image": "bear-free-time.png" },
-    { "text": "He wanted to play a game.", "image": "bear-wants-game.png" }
+    { "text": "He wanted to play.", "image": "bear-wants-play.png" }
   ],
   "path": [
-    { "pageId": "home", "buttonId": "activities" },
-    { "pageId": "activities", "buttonId": "play-game" }
+    { "pageId": "home", "buttonId": "i-want" },
+    { "pageId": "i-want", "buttonId": "play" }
   ],
-  "finalUtterance": "I want to play a game"
+  "finalUtterance": "I want to play"
 }

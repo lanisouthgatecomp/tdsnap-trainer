@@ -11,6 +11,11 @@
   const startBtn = document.getElementById('start-btn');
   const gridEl = document.getElementById('scan-grid');
   const completeBanner = document.getElementById('complete-banner');
+  const debugToggleBtn = document.getElementById('debug-toggle-btn');
+  const debugBar = document.getElementById('debug-bar');
+  const debugPageSelect = document.getElementById('debug-page-select');
+  const debugJumpBtn = document.getElementById('debug-jump-btn');
+  const debugExitBtn = document.getElementById('debug-exit-btn');
 
   function showStatus(text) {
     statusBar.textContent = text;
@@ -82,7 +87,43 @@
     onComplete: onScenarioComplete,
   });
 
+  const debugRunner = new DebugRunner({ pageMap, scanEngine, onStatus: showStatus });
+  debugPageSelect.innerHTML = Object.keys(pageMap.pages)
+    .map((id) => `<option value="${id}">${pageMap.pages[id].label} (${id})</option>`)
+    .join('');
+
   let running = false;
+  let debugActive = false;
+
+  function enterDebugMode() {
+    if (running) return; // don't let a trained run and debug mode collide
+    debugActive = true;
+    debugToggleBtn.disabled = true;
+    startBtn.disabled = true;
+    scenarioSelect.disabled = true;
+    levelSelect.disabled = true;
+    debugBar.classList.remove('hidden');
+    completeBanner.classList.remove('visible');
+    debugRunner.start(debugPageSelect.value || undefined);
+  }
+
+  function exitDebugMode() {
+    debugActive = false;
+    debugRunner.stop();
+    debugToggleBtn.disabled = false;
+    startBtn.disabled = false;
+    scenarioSelect.disabled = false;
+    levelSelect.disabled = false;
+    debugBar.classList.add('hidden');
+    showStatus('Pick a scenario and a level, then press Start.');
+  }
+
+  debugToggleBtn.addEventListener('click', enterDebugMode);
+  debugExitBtn.addEventListener('click', exitDebugMode);
+  debugJumpBtn.addEventListener('click', () => {
+    if (!debugActive) return;
+    debugRunner.jumpTo(debugPageSelect.value);
+  });
 
   function onScenarioComplete(scenario) {
     running = false;

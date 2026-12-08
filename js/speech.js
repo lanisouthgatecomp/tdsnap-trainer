@@ -23,3 +23,17 @@ function speakAsync(text) {
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+/** Fire-and-forget speech that CUTS OFF whatever's currently talking first,
+ * instead of queuing behind it. Used by Debug Mode's "say each item as the
+ * cursor reaches it" scan narration -- if that queued normally like
+ * speakAsync, pressing the hand switch quickly (exactly what you'd do to
+ * test wraparound) would leave the voice falling further and further behind
+ * the cursor instead of always naming whatever it's actually sitting on. Not
+ * used anywhere in real training playback, where lines are meant to be
+ * heard in full. */
+function speakInterrupt(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+}

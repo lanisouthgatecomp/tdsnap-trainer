@@ -87,6 +87,53 @@ header select, header button {
   cursor: default;
 }
 
+#debug-toggle-btn {
+  background: var(--panel);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.hidden { display: none !important; }
+
+/* Debug Mode's bar: a standing tool (not a one-off), kept visually distinct
+   (a warm accent, not the app's usual palette) so it's never mistaken for
+   part of his training UI. */
+#debug-bar {
+  padding: 10px 16px;
+  background: #3a2f1f;
+  color: #ffe9c7;
+  border-bottom: 1px solid #6b5230;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+#debug-bar label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#debug-bar select, #debug-bar button {
+  font-size: 0.95rem;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #6b5230;
+  background: #2a2117;
+  color: #ffe9c7;
+}
+
+#debug-exit-btn {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #2a0a0a;
+  font-weight: 700;
+  margin-left: auto;
+}
+
 #status-bar {
   padding: 10px 16px;
   background: #141a23;

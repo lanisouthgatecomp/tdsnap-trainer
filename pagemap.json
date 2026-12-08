@@ -1,58 +1,116 @@
 {
-  "_comment": "PLACEHOLDER page map -- not his real TD Snap layout. This file's SHAPE is what matters right now: pages, buttons, and where each button goes. Once we have the real screenshots, the plan is for each page's REAL screenshot to become its background image, and each button's row/col grid position here gets replaced with a pixel/percentage region (x, y, width, height) describing where that button actually sits on the screenshot -- that's a page-rendering change in scan-engine.js, not a navigation-model change: 'navigate to another page' vs 'speak this phrase and do nothing else' stays exactly as it is below.",
+  "_comment": "REAL page map, built from his actual TD Snap screenshots (IMG_0064 home, IMG_0066 something-wrong, IMG_0067 pain-questions, IMG_0068 where-is-pain, IMG_0069 i-want). The real device turned out FLATTER than the first placeholder guessed: every top-level Home category leads to ONE page of mostly-terminal speak buttons plus a go-back -- there is no deep nesting (e.g. 'where is the pain' is its OWN Home-level category, not something found inside 'Something's Wrong'). 'songs', 'games', 'stories', and 'activity-board' are still STUBS (just a Go Back button) -- their screenshots (0065 = songs, 0070 = games; stories/activity-board not yet photographed) haven't been captured yet, so Home's buttons for them navigate somewhere real but empty rather than being dead links. ASSUMPTION flagged for Lani to correct: every terminal 'speak' button's utterance is assumed to be exactly its visible label text, since the real TTS output can't be verified without hearing the device -- if any of these actually speak something different (e.g. a fuller sentence), let me know which ones and I'll fix just those. Row/col positions below are copied from the real screenshots' layout so the SCAN ORDER (and therefore the training) matches reality, even though rendering still uses plain colored boxes, not the real screenshots as backgrounds, pending the future screenshot-region migration this comment used to describe.",
 
   "startPageId": "home",
 
   "pages": {
     "home": {
       "label": "Home",
-      "grid": { "rows": 2, "cols": 2 },
+      "grid": { "rows": 3, "cols": 5 },
       "buttons": [
-        { "id": "something-wrong", "label": "Something's Wrong", "row": 0, "col": 0, "action": "navigate", "target": "something-wrong" },
-        { "id": "i-want",          "label": "I Want",            "row": 0, "col": 1, "action": "navigate", "target": "i-want" },
-        { "id": "activities",      "label": "Activities",        "row": 1, "col": 0, "action": "navigate", "target": "activities" },
-        { "id": "back-home-stub",  "label": "(more pages later)", "row": 1, "col": 1, "action": "navigate", "target": "home" }
+        { "id": "songs",           "label": "songs",             "row": 0, "col": 0, "action": "navigate", "target": "songs" },
+        { "id": "something-wrong", "label": "Something's wrong", "row": 0, "col": 1, "action": "navigate", "target": "something-wrong" },
+        { "id": "pain-questions",  "label": "pain questions",    "row": 0, "col": 2, "action": "navigate", "target": "pain-questions" },
+        { "id": "where-is-pain",   "label": "where is the pain", "row": 0, "col": 4, "action": "navigate", "target": "where-is-pain" },
+        { "id": "i-want",          "label": "I want",            "row": 1, "col": 0, "action": "navigate", "target": "i-want" },
+        { "id": "games",           "label": "Games",             "row": 1, "col": 2, "action": "navigate", "target": "games" },
+        { "id": "stories",         "label": "stories",           "row": 1, "col": 4, "action": "navigate", "target": "stories" },
+        { "id": "activity-board",  "label": "activity board",    "row": 2, "col": 0, "action": "navigate", "target": "activity-board" }
       ]
     },
 
     "something-wrong": {
-      "label": "Something's Wrong",
-      "grid": { "rows": 2, "cols": 2 },
+      "label": "Something Wrong",
+      "grid": { "rows": 3, "cols": 5 },
       "buttons": [
-        { "id": "i-have-pain", "label": "I have pain", "row": 0, "col": 0, "action": "navigate", "target": "where-is-pain" },
-        { "id": "im-scared",   "label": "I'm scared",  "row": 0, "col": 1, "action": "speak", "utterance": "I'm scared" },
-        { "id": "back-1",      "label": "Back",        "row": 1, "col": 0, "action": "back" }
+        { "id": "i-have-pain",      "label": "I have pain",                "row": 0, "col": 0, "action": "speak", "utterance": "I have pain" },
+        { "id": "need-vented",      "label": "I need to be vented",        "row": 0, "col": 1, "action": "speak", "utterance": "I need to be vented" },
+        { "id": "need-help-cough",  "label": "I need help with my cough",  "row": 0, "col": 2, "action": "speak", "utterance": "I need help with my cough" },
+        { "id": "need-suctioned",   "label": "I need to be suctioned",     "row": 0, "col": 3, "action": "speak", "utterance": "I need to be suctioned" },
+        { "id": "need-help-nose",   "label": "I need help with my nose",   "row": 0, "col": 4, "action": "speak", "utterance": "I need help with my nose" },
+        { "id": "too-hot",          "label": "I'm too hot",                "row": 1, "col": 0, "action": "speak", "utterance": "I'm too hot" },
+        { "id": "too-cold",         "label": "I'm too cold",               "row": 1, "col": 1, "action": "speak", "utterance": "I'm too cold" },
+        { "id": "itchy",            "label": "I'm itchy",                  "row": 1, "col": 2, "action": "speak", "utterance": "I'm itchy" },
+        { "id": "go-back",          "label": "go back",                    "row": 2, "col": 4, "action": "back" }
+      ]
+    },
+
+    "pain-questions": {
+      "label": "Pain",
+      "grid": { "rows": 1, "cols": 5 },
+      "buttons": [
+        { "id": "my-meds",     "label": "can I have my meds?",      "row": 0, "col": 0, "action": "speak", "utterance": "can I have my meds?" },
+        { "id": "how-long",    "label": "how long?",                "row": 0, "col": 1, "action": "speak", "utterance": "how long?" },
+        { "id": "pain-meds",   "label": "can I have pain meds?",    "row": 0, "col": 2, "action": "speak", "utterance": "can I have pain meds?" },
+        { "id": "something-else", "label": "something else",       "row": 0, "col": 3, "action": "speak", "utterance": "something else" },
+        { "id": "go-back",     "label": "go back",                  "row": 0, "col": 4, "action": "back" }
       ]
     },
 
     "where-is-pain": {
-      "label": "Where is the pain?",
-      "grid": { "rows": 2, "cols": 2 },
+      "label": "WhereIsPain",
+      "grid": { "rows": 2, "cols": 5 },
       "buttons": [
-        { "id": "hips",    "label": "Hips",    "row": 0, "col": 0, "action": "speak", "utterance": "I have pain in my hips" },
-        { "id": "tummy",   "label": "Tummy",   "row": 0, "col": 1, "action": "speak", "utterance": "I have pain in my tummy" },
-        { "id": "head",    "label": "Head",    "row": 1, "col": 0, "action": "speak", "utterance": "I have pain in my head" },
-        { "id": "back-2",  "label": "Back",    "row": 1, "col": 1, "action": "back" }
+        { "id": "head",         "label": "head",     "row": 0, "col": 0, "action": "speak", "utterance": "head" },
+        { "id": "arm",          "label": "arm",       "row": 0, "col": 1, "action": "speak", "utterance": "arm" },
+        { "id": "chest",        "label": "chest",     "row": 0, "col": 2, "action": "speak", "utterance": "chest" },
+        { "id": "tummy",        "label": "tummy",     "row": 0, "col": 3, "action": "speak", "utterance": "tummy" },
+        { "id": "hip",          "label": "hip",       "row": 0, "col": 4, "action": "speak", "utterance": "hip" },
+        { "id": "leg",          "label": "leg",       "row": 1, "col": 0, "action": "speak", "utterance": "leg" },
+        { "id": "foot",         "label": "foot",      "row": 1, "col": 1, "action": "speak", "utterance": "foot" },
+        { "id": "back-bodypart","label": "back",      "row": 1, "col": 2, "action": "speak", "utterance": "back" },
+        { "id": "go-back",      "label": "Go Back",   "row": 1, "col": 3, "action": "back" }
       ]
     },
 
     "i-want": {
       "label": "I Want",
-      "grid": { "rows": 2, "cols": 2 },
+      "grid": { "rows": 2, "cols": 5 },
       "buttons": [
-        { "id": "go-to-bed", "label": "Go to bed", "row": 0, "col": 0, "action": "speak", "utterance": "I want to go to bed" },
-        { "id": "a-snack",   "label": "A snack",   "row": 0, "col": 1, "action": "speak", "utterance": "I want a snack" },
-        { "id": "back-3",    "label": "Back",      "row": 1, "col": 0, "action": "back" }
+        { "id": "cartoons",         "label": "cartoons",                     "row": 0, "col": 0, "action": "speak", "utterance": "cartoons" },
+        { "id": "take-off-brace",   "label": "I want to take off my brace",  "row": 0, "col": 1, "action": "speak", "utterance": "I want to take off my brace" },
+        { "id": "take-off-boots",   "label": "I want to take off my boots",  "row": 0, "col": 2, "action": "speak", "utterance": "I want to take off my boots" },
+        { "id": "be-rolled",        "label": "I want to be rolled",          "row": 0, "col": 3, "action": "speak", "utterance": "I want to be rolled" },
+        { "id": "go-to-bed",        "label": "I want to go to bed",          "row": 0, "col": 4, "action": "speak", "utterance": "I want to go to bed" },
+        { "id": "play",             "label": "I want to play",               "row": 1, "col": 0, "action": "speak", "utterance": "I want to play" },
+        { "id": "read-story",       "label": "I want to read a story",       "row": 1, "col": 1, "action": "speak", "utterance": "I want to read a story" },
+        { "id": "go-back",          "label": "go back",                      "row": 1, "col": 4, "action": "back" }
       ]
     },
 
-    "activities": {
-      "label": "Activities",
-      "grid": { "rows": 2, "cols": 2 },
+    "songs": {
+      "_stub": "Not yet photographed (would be IMG_0065). Placeholder so Home's 'songs' button goes somewhere real instead of a dead link.",
+      "label": "Songs (placeholder -- not yet mapped)",
+      "grid": { "rows": 1, "cols": 1 },
       "buttons": [
-        { "id": "play-game",   "label": "Play a game",   "row": 0, "col": 0, "action": "speak", "utterance": "I want to play a game" },
-        { "id": "hear-a-song", "label": "Listen to a song", "row": 0, "col": 1, "action": "speak", "utterance": "I want to listen to a song" },
-        { "id": "back-4",      "label": "Back",          "row": 1, "col": 0, "action": "back" }
+        { "id": "go-back", "label": "Go Back", "row": 0, "col": 0, "action": "back" }
+      ]
+    },
+
+    "games": {
+      "_stub": "Not yet photographed (would be IMG_0070). Placeholder so Home's 'Games' button goes somewhere real instead of a dead link.",
+      "label": "Games (placeholder -- not yet mapped)",
+      "grid": { "rows": 1, "cols": 1 },
+      "buttons": [
+        { "id": "go-back", "label": "Go Back", "row": 0, "col": 0, "action": "back" }
+      ]
+    },
+
+    "stories": {
+      "_stub": "Not yet photographed -- no screenshot ID given yet. Placeholder so Home's 'stories' button goes somewhere real instead of a dead link.",
+      "label": "Stories (placeholder -- not yet mapped)",
+      "grid": { "rows": 1, "cols": 1 },
+      "buttons": [
+        { "id": "go-back", "label": "Go Back", "row": 0, "col": 0, "action": "back" }
+      ]
+    },
+
+    "activity-board": {
+      "_stub": "Not yet photographed -- no screenshot ID given yet. Placeholder so Home's 'activity board' button goes somewhere real instead of a dead link.",
+      "label": "Activity Board (placeholder -- not yet mapped)",
+      "grid": { "rows": 1, "cols": 1 },
+      "buttons": [
+        { "id": "go-back", "label": "Go Back", "row": 0, "col": 0, "action": "back" }
       ]
     }
   }

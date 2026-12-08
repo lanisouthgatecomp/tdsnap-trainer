@@ -39,8 +39,20 @@ class ScanEngine {
     this.orderedButtons = [];
     this.highlightIdx = -1;
     this.liveInputEnabled = false;
+    this.onHighlightChange = () => {};
     this._keyHandler = this._onKeyDown.bind(this);
     window.addEventListener('keydown', this._keyHandler);
+  }
+
+  /** Optional hook: called with the button object every time the scan
+   * cursor lands on one, whether that's a real hand-switch press, a demo
+   * stepping through it, or enableLiveInput() landing on button 0. Default
+   * is a no-op, so this changes nothing for existing callers (the
+   * PromptingEngine never sets it) -- Debug Mode is the one real user,
+   * wiring it up to speak each button's label as the cursor reaches it so
+   * "next next next" can be checked by ear, not just by eye. */
+  setOnHighlightChange(fn) {
+    this.onHighlightChange = fn || (() => {});
   }
 
   destroy() {
@@ -105,7 +117,10 @@ class ScanEngine {
   _setHighlight(idx) {
     this.buttonEls.forEach((el) => el.classList.remove('scan-highlight'));
     this.highlightIdx = idx;
-    if (idx >= 0) this.buttonEls[idx].classList.add('scan-highlight');
+    if (idx >= 0) {
+      this.buttonEls[idx].classList.add('scan-highlight');
+      this.onHighlightChange(this.orderedButtons[idx]);
+    }
   }
 
   _selectHighlighted() {
