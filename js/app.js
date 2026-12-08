@@ -69,6 +69,10 @@
     imageEl: document.getElementById('storybook-image'),
     placeholderEl: document.getElementById('storybook-placeholder'),
     textEl: document.getElementById('storybook-text'),
+    // Mirrors each leg's caption into the persistent status bar, so the
+    // last line of the story stays visible (instead of vanishing with the
+    // overlay) once it's time for him to actually make a choice.
+    onLegText: showStatus,
   });
   const promptingEngine = new PromptingEngine({
     pageMap,

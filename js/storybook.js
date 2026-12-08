@@ -24,12 +24,17 @@ class Storybook {
    * @param {HTMLImageElement} imageEl
    * @param {HTMLElement} placeholderEl - shown instead of imageEl when there's no image or it fails to load
    * @param {HTMLElement} textEl
+   * @param {(text: string) => void} [onLegText] - mirrors each leg's caption
+   *   to a PERSISTENT caption area (the app's status bar) as it's shown, so
+   *   the last line of the story stays visible once this overlay closes and
+   *   it's time to make a choice, instead of just vanishing with it.
    */
-  constructor({ overlayEl, imageEl, placeholderEl, textEl }) {
+  constructor({ overlayEl, imageEl, placeholderEl, textEl, onLegText }) {
     this.overlayEl = overlayEl;
     this.imageEl = imageEl;
     this.placeholderEl = placeholderEl;
     this.textEl = textEl;
+    this.onLegText = onLegText || (() => {});
     this.active = false;
     this._pendingAdvance = null;
     this._keyHandler = this._onKeyDown.bind(this);
@@ -53,6 +58,7 @@ class Storybook {
 
   _renderLeg(leg) {
     this.textEl.textContent = leg.text;
+    this.onLegText(leg.text);
     this.imageEl.onerror = () => {
       this.imageEl.style.display = 'none';
       this.placeholderEl.style.display = 'flex';
