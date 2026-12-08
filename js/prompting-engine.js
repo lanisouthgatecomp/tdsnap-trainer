@@ -18,24 +18,41 @@
 //       select it -- the system names the target once but never moves the
 //       cursor for him here; that would do the finding FOR him, which is
 //       the one thing Stage 4 ("he needs to find it himself") is for.
+//       A WRONG press here is BLOCKED (see _attemptLoopGuided): nothing
+//       actually navigates or speaks, it just reminds him what he's
+//       looking for and lets him try again from right where he is.
 //   2 - show him the end goal, the same narrated full-path demonstration
 //       Level 1 opens with, then ask him to do the whole thing unaided --
-//       no per-step hints at all.
-//   3 - tell the story only, no goal preview, no demonstration -- let him
-//       find it with no help.
+//       no per-step hints at all. A wrong press is BLOCKED the exact same
+//       way Level 1's is (see _attemptLoopGuided) -- the only difference
+//       from Level 1 is nothing glows proactively, only the verbal
+//       reminder on an actual wrong try.
+//   3 - tell the story only, no goal preview, no demonstration -- the real
+//       device, unassisted (see _attemptLoopUnassisted): every press
+//       really happens, right or wrong, exactly like his actual TD Snap.
+//       Going the wrong way is never blocked and never force-resets him to
+//       the start -- he has to notice it himself and navigate back with
+//       the real go-back button (already works everywhere he'd need it;
+//       see _executeButton's 'back' case, untouched by any of this), then
+//       pick up again from wherever he'd actually gotten to. No "3 wrong
+//       tries" rescue demo either -- that would be exactly the kind of
+//       unasked-for help this level exists to go without.
 //
-// Rules that apply the SAME way at every level:
-//   - A wrong selection resets the attempt to the very first step.
-//   - 3 wrong selections in a row (within one scenario attempt) trigger a
-//     full demo of the path, then resume asking normally.
+// Lani asked for this Level 1&2 vs. Level 3 split directly: 1 and 2 should
+// never let him navigate or speak the wrong thing at all, while 3 should
+// behave exactly like his real device -- wrong turns included -- with him
+// correcting himself via the real go-back button, no system-triggered
+// "start over."
+//
+// Rules that still apply the same way at every level:
 //   - No switch input at all for CONFIG.IDLE_REMINDER_MS triggers a "here's
-//     the one you want" nudge, then goes back to waiting (repeatedly, if
-//     he still doesn't respond).
-//   - Whatever he actually presses really happens (it navigates, or it
-//     speaks its real utterance) even when it's the WRONG button -- this
-//     mirrors his real TD Snap, which doesn't block off-path buttons
-//     either. The "that's not it, let's start over" redirect comes AFTER
-//     that real consequence plays out, not instead of it.
+//     the one you want" nudge (glowing the CURRENT expected target), then
+//     goes back to waiting (repeatedly, if he still doesn't respond). At
+//     Level 3 this can be a silent no-op if he's wandered off to a page
+//     the expected button isn't even on -- see _nudge()'s and
+//     _attemptLoopUnassisted()'s comments for why that's left as is rather
+//     than reaching across pages to point at something, which would itself
+//     be a hint Level 3 isn't supposed to give.
 //
 // All of this is expected to change shape once his therapy team and his
 // own real use of it surface things we didn't anticipate -- kept as simple
@@ -117,7 +134,7 @@ class PromptingEngine {
     // showing him around it would undercut "find it with no help."
     if (level === 1 || level === 2) {
       await this._previewGoal();
-      await this._playFullDemo();
+      await this._playDemo(0);
       await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
       this.onStatus("Now it's your turn.");
       await speakAsync("Now it's your turn.");
@@ -146,6 +163,20 @@ class PromptingEngine {
       const prev = this.pageHistory.pop() || this.pageMap.startPageId;
       await this._goToPage(prev, { recordHistory: false });
     }
+  }
+
+  /** Looks up a path step's button label straight from the pageMap, keyed
+   * by the step's OWN {pageId, buttonId} -- unlike scanEngine.getButton(),
+   * which only knows about whatever page is currently rendered, this works
+   * even after his wrong pick has already navigated somewhere else
+   * entirely. Falls back to the raw id (never throws) if a scenario's
+   * pagemap reference were ever bad -- shouldn't happen once
+   * pagemap-loader has validated it, but a wrong-answer reminder is the
+   * last place that should ever crash the app. */
+  _labelFor(step) {
+    const page = this.pageMap.pages[step.pageId];
+    const btn = page && (page.buttons || []).find((b) => b.id === step.buttonId);
+    return btn ? btn.label : step.buttonId;
   }
 
   /** The one-time "here's what we're looking for" beat, once per scenario
@@ -183,31 +214,53 @@ class PromptingEngine {
    * hand switch, hearing each button named as he passes it. Called again,
    * unchanged, on every idle-timeout re-nudge -- re-stating the name and
    * re-applying an already-applied glow is harmless and just restates the
-   * reminder without moving anything under him. */
+   * reminder without moving anything under him.
+   *
+   * At Level 1 ONLY, also arms a friendly chime (Lani's suggestion) that
+   * plays the moment his live scan actually lands on the glowing target --
+   * an extra confirmatory sound on top of hearing its name, not instead of
+   * it. Deliberately gated to Level 1: this function is also what the
+   * idle-timeout rescue calls at EVERY level (2 and 3 included), and the
+   * chime is meant as more handholding for the most-scaffolded level, not
+   * something that should leak into "find it with less/no help." */
   async _nudge(buttonId) {
     const btn = this.scanEngine.getButton(buttonId);
     if (!btn) return;
     this.onStatus(`Let's find: ${btn.label}`);
     await speakAsync(`Let's find: ${btn.label}`);
     this.scanEngine.startGlow(buttonId);
+    if (this.level === 1) this.scanEngine.armGoalChime(buttonId);
   }
 
-  /** Walks the whole path as a passive, narrated rehearsal, from the start
-   * page: for each step, the cursor steps through every button it passes
-   * on the way to the correct one (not just jumping to it), and EACH one
-   * is spoken aloud as the cursor reaches it -- the same voice he'd hear
-   * if he were pressing his own hand switch -- before the cursor simulates
-   * the head-switch press and the action actually happens (so the final
-   * step really speaks the target phrase). This is a full rehearsal, not a
-   * hint; the lighter, silent per-step nudge used during his own ongoing
-   * practice is _nudge(), below. Used by both Levels 1 and 2's opening
-   * walkthrough, and by the "3 wrong tries" fallback at any level. */
-  async _playFullDemo() {
+  /** Walks part (or all) of the path as a passive, narrated rehearsal,
+   * starting at the GIVEN step's own page (not necessarily the overall
+   * start page) and covering `count` steps from there (default: the rest
+   * of the path). For each of those steps, the cursor steps through every
+   * button it passes on the way to the correct one (not just jumping to
+   * it), and EACH one is spoken aloud as the cursor reaches it -- the same
+   * voice he'd hear if he were pressing his own hand switch -- before the
+   * cursor simulates the head-switch press and the action actually happens
+   * (so the final step shown really speaks/navigates for real).
+   *
+   * Two call sites, two different scopes:
+   *  - Levels 1 & 2's OPENING walkthrough (runScenario): _playDemo(0) --
+   *    the whole path, "let's watch the whole thing first."
+   *  - The Level-1/2 "3 wrong tries" rescue (_attemptLoopGuided):
+   *    _playDemo(stepIndex, 1) -- ONLY the one leg he's actually stuck on,
+   *    never the whole path, even when that's the very first leg. Lani
+   *    talked this through directly: re-showing legs he's already gotten
+   *    right would be re-teaching something he doesn't need, and showing
+   *    ONLY the current leg (rather than "everything from here to the
+   *    end," which could include legs he hasn't even attempted yet) keeps
+   *    each rescue scoped to exactly what he's demonstrably stuck on. */
+  async _playDemo(fromIndex, count = Infinity) {
+    const steps = this.scenario.path.slice(fromIndex, fromIndex + count);
     this.scanEngine.disableLiveInput();
-    await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
-    this.onStatus('Watch and listen...');
-    await speakAsync("Let's watch the whole thing first.");
-    for (const step of this.scenario.path) {
+    await this._goToPage(steps[0].pageId, { recordHistory: false });
+    const isWholePath = fromIndex === 0 && steps.length === this.scenario.path.length;
+    this.onStatus(isWholePath ? 'Watch and listen...' : "Let's watch this part again...");
+    await speakAsync(isWholePath ? "Let's watch the whole thing first." : "Let's watch this part again.");
+    for (const step of steps) {
       const btn = this.scanEngine.getButton(step.buttonId);
       if (!btn) continue; // shouldn't happen once pagemap-loader has validated the scenario
       await this.scanEngine.demoAdvanceTo(step.buttonId, CONFIG.DEMO_STEP_MS, async (visited) => {
@@ -219,9 +272,38 @@ class PromptingEngine {
     }
   }
 
-  /** The core ask-and-wait cycle that drives him through the path, one
-   * attempt at a time, applying the wrong/idle rules uniformly. */
+  /** Dispatches to the right attempt loop for this level -- see the file
+   * header for the full reasoning. Levels 1 & 2 are a BLOCKED/guided
+   * practice (a wrong press never actually happens); Level 3 is the real,
+   * unassisted device (every press really happens, nothing forces him back
+   * to the start). */
   async _attemptLoop() {
+    if (this.level === 3) {
+      await this._attemptLoopUnassisted();
+    } else {
+      await this._attemptLoopGuided();
+    }
+  }
+
+  /** Levels 1 & 2: he can never actually navigate or speak the WRONG thing.
+   * A wrong press is caught BEFORE _executeButton runs, so it has no real
+   * effect at all -- the button just doesn't do anything -- he's told what
+   * he's actually looking for, and he's free to just try again right where
+   * he is (the cursor stays wherever his wrong press left it; nothing
+   * re-renders the page, so a Level-1 glow stays visibly lit the whole
+   * time he's trying, across as many wrong tries as it takes). Only ever a
+   * CORRECT press really happens. This is a deliberate departure from the
+   * real device's behavior -- Level 3's _attemptLoopUnassisted keeps that
+   * realism -- because Lani asked for Levels 1 & 2 to actively prevent
+   * incorrect navigation, not just discourage it after the fact.
+   *
+   * 3 wrong tries IN A ROW on the same step triggers a rescue re-demo --
+   * but only of THAT ONE leg (_playDemo(stepIndex, 1)), never the whole
+   * path and never "everything from here to the end," even when stepIndex
+   * is 0. He doesn't lose progress for it either: stepIndex is never reset
+   * to 0 here, so a rescue partway through the scenario just re-teaches and
+   * re-tries that one leg, not the legs he's already gotten right. */
+  async _attemptLoopGuided() {
     let stepIndex = 0;
     let nudgedThisStep = false;
 
@@ -242,13 +324,13 @@ class PromptingEngine {
       }
 
       const picked = result.button;
-      const isCorrect = picked.id === expected.buttonId;
+      const isCorrect = picked.id === expected.buttonId && this.currentPageId === expected.pageId;
       this.scanEngine.disableLiveInput();
 
-      // Let his actual choice really happen first, exactly like the real device.
-      await this._executeButton(picked);
-
       if (isCorrect) {
+        // Only now does the real consequence happen -- exactly like the
+        // real device, but gated to the one button that's actually right.
+        await this._executeButton(picked);
         this.wrongTries = 0;
         if (stepIndex === this.scenario.path.length - 1) {
           this.onComplete(this.scenario);
@@ -259,19 +341,86 @@ class PromptingEngine {
         continue;
       }
 
-      // Wrong: react, then restart the whole attempt from step 1.
+      // Wrong: BLOCKED. Nothing navigates, nothing speaks its real
+      // utterance -- see the method comment above. Just name what he's
+      // actually looking for (Lani asked for this directly -- see
+      // _labelFor()) and go back to waiting, same step, same page.
       this.wrongTries++;
       if (this.wrongTries >= CONFIG.MAX_WRONG_TRIES) {
+        // Re-demo ONLY the leg he's stuck on (_playDemo(stepIndex, 1)) --
+        // see _playDemo's own comment for why that's true even when
+        // stepIndex is 0, not "the whole path" vs. "the rest of it."
+        // _playDemo ends having actually executed that leg for real (it
+        // navigated to -- or spoke -- the step's own target), so it
+        // explicitly returns here to expected.pageId, the leg's STARTING
+        // page, before handing back to live input -- otherwise he'd be
+        // asked to "try again" from wherever the demo itself ended up,
+        // not from where the actual retry needs to start.
         await speakAsync("Let's watch it together.");
-        await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
-        await this._playFullDemo();
+        await this._playDemo(stepIndex, 1);
+        await this._goToPage(expected.pageId, { recordHistory: false });
         this.wrongTries = 0;
+        nudgedThisStep = false;
       } else {
-        await speakAsync("That's not it. Let's start again.");
+        const targetLabel = this._labelFor(expected);
+        this.onStatus(`That's not it. Let's find: ${targetLabel}`);
+        await speakAsync(`That's not it. Let's find: ${targetLabel}.`);
       }
-      await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
-      stepIndex = 0;
-      nudgedThisStep = false;
+    }
+  }
+
+  /** Level 3: the real device, unassisted. Every press really happens
+   * (navigate, speak, or go back) exactly like his actual TD Snap, and
+   * NOTHING here ever blocks a button or forces him back to the start.
+   * Lani asked for this directly: "allow him to go wrong, go back if need
+   * be... and let him correct himself." A wrong pick just leaves him
+   * wherever it actually goes -- the ordinary auditory/visual feedback of
+   * being on the wrong page IS the only signal -- and he navigates his own
+   * way back with the real go-back button, which needs no special handling
+   * here: _executeButton's 'back' case already pops whatever page he's
+   * actually been to, wrong turns included. His progress toward the
+   * scenario's real path is NOT reset by a wrong turn either: stepIndex
+   * only ever advances on a genuinely correct press, so if he backs
+   * himself out to the right page and picks correctly, he resumes from
+   * there, not from the very beginning. No "3 wrong tries" rescue demo --
+   * that would be exactly the kind of unasked-for help this level is
+   * supposed to go without. */
+  async _attemptLoopUnassisted() {
+    let stepIndex = 0;
+
+    while (stepIndex < this.scenario.path.length) {
+      const expected = this.scenario.path[stepIndex];
+
+      const result = await waitForSelectionOrIdle(this.scanEngine, CONFIG.IDLE_REMINDER_MS);
+
+      if (result.type === 'idle') {
+        this.scanEngine.disableLiveInput();
+        // If he's wandered off to a page the expected button isn't on,
+        // _nudge() -> scanEngine.getButton() finds nothing and this is a
+        // harmless no-op -- intentionally so, since reaching across pages
+        // to name or glow it would itself be a hint this level shouldn't
+        // give. See the file header's "Rules that still apply" note.
+        await this._nudge(expected.buttonId);
+        continue; // same step; wait again
+      }
+
+      const picked = result.button;
+      const isCorrect = picked.id === expected.buttonId && this.currentPageId === expected.pageId;
+      this.scanEngine.disableLiveInput();
+
+      // Whatever he actually pressed really happens, right or wrong --
+      // exactly like his real device.
+      await this._executeButton(picked);
+
+      if (isCorrect) {
+        if (stepIndex === this.scenario.path.length - 1) {
+          this.onComplete(this.scenario);
+          return;
+        }
+        stepIndex++;
+      }
+      // Wrong: no message, no reset. He's just wherever that real press
+      // took him -- it's on him to notice and find his own way back.
     }
   }
 }

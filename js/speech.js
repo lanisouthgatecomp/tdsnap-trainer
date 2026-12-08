@@ -39,3 +39,46 @@ function speakInterrupt(text) {
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
 }
+
+/** A short, gentle two-note chime -- not speech, just a friendly "you found
+ * it" sound. Lani's own suggestion: an extra confirmatory cue, on top of
+ * (not instead of) hearing the button's name, for the moment his OWN live
+ * scan actually lands on the Stage 4 target -- see scan-engine.js's
+ * armGoalChime()/_setHighlight() and prompting-engine.js's _nudge() (Level
+ * 1 only) for where this gets called.
+ *
+ * Synthesized with the Web Audio API rather than an audio file -- nothing
+ * to fetch or cache-bust, and it can never go missing/stale on a flaky
+ * connection the way an asset could. Two soft sine tones with a smooth
+ * fade in and an exponential fade out (no clicks, no sudden onset) --
+ * deliberately gentle and brief (well under half a second), not an alarm
+ * or a startling sound. */
+function playChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    // A5 then E6 -- a small, pleasant rising interval, like a soft doorbell.
+    const notes = [
+      { freq: 880.0, start: 0, dur: 0.18 },
+      { freq: 1318.5, start: 0.09, dur: 0.22 },
+    ];
+    notes.forEach(({ freq, start, dur }) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, now + start);
+      gain.gain.linearRampToValueAtTime(0.16, now + start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + start);
+      osc.stop(now + start + dur + 0.02);
+    });
+    setTimeout(() => ctx.close(), 700);
+  } catch (e) {
+    // The chime is a nice-to-have, never something worth breaking the app over.
+  }
+}

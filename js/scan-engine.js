@@ -64,6 +64,15 @@
 // still a full system-driven demo, so .scan-demo-cursor's stepping stays
 // exactly as it was.
 //
+// LEVEL-1 CHIME: at Level 1 only, _nudge() also arms a short friendly chime
+// (playChime(), speech.js) via armGoalChime() -- Lani's own suggestion, as
+// an extra audio confirmation on top of (not instead of) hearing the
+// target's name. It fires from _setHighlight() the moment his live cursor
+// actually lands on the armed button, every time (not just the first), and
+// is gone automatically on the next page/step since renderPage() always
+// resets the armed target. See armGoalChime()'s own comment for exactly
+// why this is gated to Level 1 and not every level the nudge runs at.
+//
 // Picking red/orange/green/white was a reasonable first pass for strong,
 // unambiguous contrast against each other and against real TD Snap button
 // colors -- not a clinical judgment. If his therapy team wants different
@@ -127,6 +136,7 @@ class ScanEngine {
     this.liveInputEnabled = false;
     this.onHighlightChange = () => {};
     this._wrap = null; // the current screenshot-mode page's aspect-ratio box, if any
+    this._chimeTargetIdx = -1; // see armGoalChime() -- which button (if any) plays a chime when HE lands on it live
     this._keyHandler = this._onKeyDown.bind(this);
     window.addEventListener('keydown', this._keyHandler);
     this._resizeHandler = () => this._refitWrap();
@@ -156,6 +166,7 @@ class ScanEngine {
     this.page = page;
     this.liveInputEnabled = false;
     this.highlightIdx = -1;
+    this._chimeTargetIdx = -1;
     this.container.innerHTML = '';
     this._wrap = null;
 
@@ -311,7 +322,16 @@ class ScanEngine {
    * on each 'next'"). Demo/system-driven moves (liveInputEnabled false)
    * stay silent here because those callers (the Stage 3 walkthrough, via
    * demoAdvanceTo's onVisit) already narrate deliberately, in full and in
-   * order with speakAsync -- speaking again here would double it up. */
+   * order with speakAsync -- speaking again here would double it up.
+   *
+   * Also plays a short friendly chime (playChime(), speech.js) ALONGSIDE
+   * the spoken label whenever this live landing is on the button
+   * armGoalChime() last armed -- Lani's own suggestion: an extra audio
+   * confirmation that he's actually ON the target, layered on top of (not
+   * instead of) hearing its name. The caller decides when to arm it
+   * (prompting-engine.js's _nudge only does so at Level 1); this just fires
+   * it, every time he lands there, including a repeat pass if he scans by
+   * and comes back around. */
   _setHighlight(idx) {
     this.buttonEls.forEach((el) => el.classList.remove('scan-highlight', 'scan-demo-cursor'));
     this.highlightIdx = idx;
@@ -320,7 +340,10 @@ class ScanEngine {
       this.buttonEls[idx].classList.add(cursorClass);
       const btn = this.orderedButtons[idx];
       this.onHighlightChange(btn);
-      if (this.liveInputEnabled) speakInterrupt(btn.label);
+      if (this.liveInputEnabled) {
+        speakInterrupt(btn.label);
+        if (idx === this._chimeTargetIdx) playChime();
+      }
     }
   }
 
@@ -354,17 +377,36 @@ class ScanEngine {
     this.buttonEls[idx].classList.remove('scan-demo-select');
   }
 
-  /** Turns the slow brightness-pulse "this is the goal" glow on/off for a
+  /** Turns the slow throbbing green "this is the goal" overlay on/off for a
    * specific button. Split into start/stop (rather than a single timed
    * call) so a caller can hold it for as long as it needs to -- e.g. until
    * HE presses his hand switch to say he's ready to move on, not a fixed
-   * clock. IMPORTANT: the pulse speed/amplitude live entirely in
-   * style.css's goal-glow-pulse keyframes, deliberately slow and gentle
-   * (he has epilepsy) -- never make this faster or higher-contrast without
+   * clock. IMPORTANT: the throb speed/amplitude live entirely in
+   * style.css's goal-glow-throb keyframes, deliberately slow and gentle
+   * (he has epilepsy) -- never make it faster or higher-contrast without
    * rechecking that. */
   startGlow(buttonId) {
     const idx = this.orderedButtons.findIndex((b) => b.id === buttonId);
     if (idx !== -1) this.buttonEls[idx].classList.add('scan-goal-glow');
+  }
+
+  /** Arms the friendly "you found it" chime (Lani's suggestion) for a
+   * specific button: the next time (and every time) the LIVE cursor -- his
+   * own real presses, not a demo -- lands on this button, playChime() fires
+   * alongside the usual spoken label. A separate on/off from startGlow/
+   * stopGlow on purpose: the glow is a visual Lani wants at every level the
+   * nudge runs at, but she asked for the chime as an extra layer of
+   * confirmation at Level 1 only -- so prompting-engine.js's _nudge() calls
+   * this conditionally, right next to an unconditional startGlow() call.
+   * Cleared automatically by renderPage() on every page change, same as
+   * the glow; disarmGoalChime() is there for a caller that wants to turn
+   * it off without a page change. */
+  armGoalChime(buttonId) {
+    this._chimeTargetIdx = this.orderedButtons.findIndex((b) => b.id === buttonId);
+  }
+
+  disarmGoalChime() {
+    this._chimeTargetIdx = -1;
   }
 
   stopGlow(buttonId) {
@@ -386,14 +428,16 @@ class ScanEngine {
    *   on the way, the same audio feedback he'd hear pressing his own hand
    *   switch.
    *
-   * As of the Stage 4 redesign, this is used ONLY by Stage 3's full,
-   * passive, narrated walkthrough (prompting-engine.js's _playFullDemo) --
-   * Stage 4's per-step hint (_nudge) no longer calls this at all, since
-   * Lani asked for that stage to never move the cursor for him, only glow
-   * the target and let him scan his own way there. Leaves the glow ON and
-   * the cursor sitting on the target when it returns -- deliberately
-   * doesn't press it for him; _playFullDemo follows this with its own
-   * flashSelect() to simulate that head-switch press too. */
+   * As of the Stage 4 redesign, this is used ONLY by Stage 3's passive,
+   * narrated walkthrough (prompting-engine.js's _playDemo -- the opening
+   * full walkthrough AND the scoped, single-leg "3 wrong tries" rescue
+   * both go through this same method) -- Stage 4's per-step hint (_nudge)
+   * no longer calls this at all, since Lani asked for that stage to never
+   * move the cursor for him, only glow the target and let him scan his own
+   * way there. Leaves the glow ON and the cursor sitting on the target when
+   * it returns -- deliberately doesn't press it for him; _playDemo follows
+   * this with its own flashSelect() to simulate that head-switch press
+   * too. */
   async demoAdvanceTo(buttonId, stepMs, onVisit) {
     const targetIdx = this.orderedButtons.findIndex((b) => b.id === buttonId);
     if (targetIdx === -1) return;

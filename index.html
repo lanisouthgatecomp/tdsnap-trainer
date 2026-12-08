@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <title>TD Snap Navigation Trainer</title>
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=8" />
 </head>
 <body>
   <div id="app">
@@ -62,7 +62,7 @@
   <!-- Load order matters: config/speech first, then data loaders, then
        engines, then app.js which wires everything together.
 
-       The "?v=4" on every local file below (css included) is a cache-buster:
+       The "?v=8" on every local file below (css included) is a cache-buster:
        GitHub Pages / mobile Safari can keep serving an OLD cached copy of a
        .js or .css file for a while even after a fresh push, with no error
        anywhere -- the old file just quietly runs fine on its own and has no
@@ -71,14 +71,14 @@
        hit. Bump ALL of them together (easiest: find-and-replace "v=3" with
        the next number) whenever pushing a JS/CSS change, pagemap.json is
        fetched with cache:'no-store' already so it doesn't need this. -->
-  <script src="js/config.js?v=4"></script>
-  <script src="js/speech.js?v=4"></script>
-  <script src="js/pagemap-loader.js?v=4"></script>
-  <script src="js/scenario-loader.js?v=4"></script>
-  <script src="js/scan-engine.js?v=4"></script>
-  <script src="js/storybook.js?v=4"></script>
-  <script src="js/prompting-engine.js?v=4"></script>
-  <script src="js/debug-mode.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/config.js?v=8"></script>
+  <script src="js/speech.js?v=8"></script>
+  <script src="js/pagemap-loader.js?v=8"></script>
+  <script src="js/scenario-loader.js?v=8"></script>
+  <script src="js/scan-engine.js?v=8"></script>
+  <script src="js/storybook.js?v=8"></script>
+  <script src="js/prompting-engine.js?v=8"></script>
+  <script src="js/debug-mode.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>
