@@ -41,17 +41,29 @@ const CONFIG = {
   // a 'row-column' or 'auto' strategy would plug in.
   SCAN_STRATEGY: 'linear',
 
-  // Pause (ms) between each step while the engine is DEMONSTRATING a path
-  // (Level 2's upfront demo, or the forced demo after 3 wrong tries) --
-  // slower than normal scanning so it's easy to follow as a "watch me"
-  // moment rather than a blur.
+  // Pause (ms) BETWEEN EACH SIMULATED HAND-SWITCH PRESS while the engine
+  // demonstrates "nexting" the scan cursor over to a button -- used for the
+  // full-path walkthrough (Level 2's upfront demo, or the forced demo after
+  // 3 wrong tries). Slower than normal scanning so it's easy to follow as a
+  // "watch me" moment rather than a blur.
   DEMO_STEP_MS: 1400,
 
-  // Brief highlight pulse (ms) used for a lightweight "here's the one you
-  // want" nudge -- Level 1's per-step cue, and the idle-timeout reminder.
-  // Shorter/lighter than a full demo on purpose: this points, it doesn't
-  // perform the action for him.
+  // Same pacing, but for Level 1's per-step nudge and the idle-timeout
+  // reminder: how long between each simulated hand-switch press while the
+  // cursor steps toward the correct next button. Unlike the full demo, this
+  // stops once the cursor lines up with the glowing target -- it doesn't
+  // simulate the head-switch press too, so the real press to select it stays
+  // his to make.
   NUDGE_PULSE_MS: 900,
+
+  // How long (ms) the one-time "here's what we're looking for" goal preview
+  // sits on the real target button before the app heads back to the start
+  // page -- used by Levels 1 and 2, once per scenario attempt, right after
+  // the story and before any step-by-step guidance. This doesn't draw a new
+  // border or icon; it pulses the brightness of the real button that's
+  // already on screen, so what he sees glow is the actual thing he's
+  // working toward, not a stand-in.
+  GOAL_GLOW_MS: 1800,
 
   // ---- Scenario loading -------------------------------------------------
   // This runs on an iPad (Safari) deployed as a static site from GitHub.

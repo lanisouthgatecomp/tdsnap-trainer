@@ -1,7 +1,11 @@
 {
   "id": "play-a-game",
   "mode": "activities",
-  "narration": "The bear finished all of his chores. Now it was free time, and he wanted to play a game.",
+  "story": [
+    { "text": "The bear finished all of his chores.", "image": "bear-chores-done.png" },
+    { "text": "Now it was free time.", "image": "bear-free-time.png" },
+    { "text": "He wanted to play a game.", "image": "bear-wants-game.png" }
+  ],
   "path": [
     { "pageId": "home", "buttonId": "activities" },
     { "pageId": "activities", "buttonId": "play-game" }

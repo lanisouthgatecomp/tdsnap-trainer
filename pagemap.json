@@ -1,5 +1,5 @@
 {
-  "_comment": "PLACEHOLDER page map -- not his real TD Snap layout. This file's SHAPE is what matters right now: pages, buttons, and where each button goes. Once we have the real screenshots and navigation notes, this whole file gets replaced with the real structure (same format), and nothing else in the app needs to change.",
+  "_comment": "PLACEHOLDER page map -- not his real TD Snap layout. This file's SHAPE is what matters right now: pages, buttons, and where each button goes. Once we have the real screenshots, the plan is for each page's REAL screenshot to become its background image, and each button's row/col grid position here gets replaced with a pixel/percentage region (x, y, width, height) describing where that button actually sits on the screenshot -- that's a page-rendering change in scan-engine.js, not a navigation-model change: 'navigate to another page' vs 'speak this phrase and do nothing else' stays exactly as it is below.",
 
   "startPageId": "home",
 

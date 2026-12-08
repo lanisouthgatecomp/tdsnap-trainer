@@ -1,15 +1,20 @@
 // prompting-engine.js
 // The 3-level state machine that actually runs a scenario against the
-// ScanEngine + pageMap. This file has no idea what the scenario IS about
-// (pain, bedtime, a snack) -- it only knows the shape: a start page, a
+// Storybook, the ScanEngine, and the pageMap. This file has no idea what
+// the scenario IS about (pain, bedtime, a snack) -- it only knows the
+// shape: a short story (a sequence of {text, image} legs), a start page, a
 // sequence of {pageId, buttonId} steps, and a final utterance. Everything
 // scenario-specific lives in scenarios/*.json.
 //
 // Levels (exactly as specified):
-//   1 - show the next correct button, then ask him to press it. Repeat per step.
-//   2 - demonstrate the WHOLE path once, front to back, then ask him to do
-//       the whole thing unaided.
-//   3 - say the goal (narration only) and let him find it with no help.
+//   1 - show him the end goal, then show/ask him to find it one step at a
+//       time: for each step, demonstrate "nexting" the scan cursor to the
+//       correct button, then let HIM press the real head switch to select it.
+//   2 - show him the end goal, demonstrate the WHOLE path once front to
+//       back (including the presses), then ask him to do the whole thing
+//       unaided.
+//   3 - tell the story only, no goal preview, no demonstration -- let him
+//       find it with no help.
 //
 // Rules that apply the SAME way at every level:
 //   - A wrong selection resets the attempt to the very first step.
@@ -23,6 +28,10 @@
 //     mirrors his real TD Snap, which doesn't block off-path buttons
 //     either. The "that's not it, let's start over" redirect comes AFTER
 //     that real consequence plays out, not instead of it.
+//
+// All of this is expected to change shape once his therapy team and his
+// own real use of it surface things we didn't anticipate -- kept as simple
+// and as easy to retune (via config.js) as the mechanics allow.
 
 /** Waits for either his next real selection, or CONFIG.IDLE_REMINDER_MS of
  * silence, whichever comes first. Leaves live input ENABLED either way --
@@ -50,13 +59,15 @@ class PromptingEngine {
   /**
    * @param {object} pageMap - loaded via loadPageMap()
    * @param {ScanEngine} scanEngine
+   * @param {Storybook} storybook
    * @param {(status: string) => void} [onStatus] - optional on-screen caption
    * @param {(scenario: object) => void} [onComplete] - called once he reaches
    *   the real final utterance via the correct path
    */
-  constructor({ pageMap, scanEngine, onStatus, onComplete }) {
+  constructor({ pageMap, scanEngine, storybook, onStatus, onComplete }) {
     this.pageMap = pageMap;
     this.scanEngine = scanEngine;
+    this.storybook = storybook;
     this.onStatus = onStatus || (() => {});
     this.onComplete = onComplete || (() => {});
   }
@@ -70,8 +81,16 @@ class PromptingEngine {
     this.pageHistory = [];
 
     await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
-    this.onStatus(scenario.narration);
-    await speakAsync(scenario.narration);
+    this.scanEngine.disableLiveInput();
+
+    await this.storybook.play(scenario.story);
+
+    // Levels 1 and 2 both open with a look at the real end goal before any
+    // guidance starts. Level 3 skips this -- stating the goal and then
+    // helping him look at it would undercut "find it with no help."
+    if (level === 1 || level === 2) {
+      await this._previewGoal();
+    }
 
     if (level === 2) {
       await this._playFullDemo();
@@ -103,21 +122,41 @@ class PromptingEngine {
     }
   }
 
-  /** Level 1 / idle-timeout cue: point at the next correct button and say
-   * its label, without pressing it for him. */
+  /** The one-time "here's what we're looking for" beat, once per scenario
+   * attempt, right after the story: cuts to the REAL final page and
+   * glows the REAL final button (brightness-up, no added graphic), then
+   * returns to the start. Not tied to the scan cursor or the path yet --
+   * just "here's the actual thing you're working toward." */
+  async _previewGoal() {
+    const last = this.scenario.path[this.scenario.path.length - 1];
+    await this._goToPage(last.pageId, { recordHistory: false });
+    const btn = this.scanEngine.getButton(last.buttonId);
+    if (btn) {
+      this.onStatus(`Here's what we're looking for: ${btn.label}`);
+      await speakAsync("Here's what we're looking for.");
+      await this.scanEngine.glowGoal(last.buttonId, CONFIG.GOAL_GLOW_MS);
+    }
+    await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
+  }
+
+  /** Level 1 / idle-timeout cue: demonstrates "nexting" the scan cursor
+   * over to the correct next button (which glows the whole time) until
+   * the two line up -- then stops, leaving it lined up and live, so the
+   * real head-switch press to select it is his to make. */
   async _nudge(buttonId) {
     const btn = this.scanEngine.getButton(buttonId);
     if (!btn) return;
-    this.onStatus(`Try: ${btn.label}`);
-    await speakAsync(`Press: ${btn.label}`);
-    this.scanEngine.highlightButtonId(buttonId);
-    await wait(CONFIG.NUDGE_PULSE_MS);
+    this.onStatus(`Let's find: ${btn.label}`);
+    await speakAsync(`Let's find: ${btn.label}`);
+    await this.scanEngine.demoAdvanceTo(buttonId, CONFIG.NUDGE_PULSE_MS);
   }
 
-  /** Walks the whole path as a passive demonstration, from the start page,
-   * narrating and highlighting each step and then actually taking it
-   * (so the final step really speaks the target phrase). Used by Level 2's
-   * upfront demo and by the "3 wrong tries" fallback at any level. */
+  /** Walks the whole path as a passive demonstration, from the start page:
+   * for each step, demonstrates nexting the cursor to the correct button
+   * (glowing the whole time), simulates the head-switch press, and then
+   * actually takes the action (so the final step really speaks the target
+   * phrase). Used by Level 2's upfront demo and by the "3 wrong tries"
+   * fallback at any level. */
   async _playFullDemo() {
     this.scanEngine.disableLiveInput();
     await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
@@ -126,9 +165,8 @@ class PromptingEngine {
       const btn = this.scanEngine.getButton(step.buttonId);
       if (!btn) continue; // shouldn't happen once pagemap-loader has validated the scenario
       this.onStatus(`Watch: ${btn.label}`);
-      await speakAsync(`Press: ${btn.label}`);
-      this.scanEngine.highlightButtonId(step.buttonId);
-      await wait(CONFIG.DEMO_STEP_MS);
+      await speakAsync(`Let's find: ${btn.label}`);
+      await this.scanEngine.demoAdvanceTo(step.buttonId, CONFIG.DEMO_STEP_MS);
       await this.scanEngine.flashSelect(step.buttonId, 400);
       await this._executeButton(btn);
     }

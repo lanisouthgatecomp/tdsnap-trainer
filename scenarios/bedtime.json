@@ -1,7 +1,11 @@
 {
   "id": "bedtime",
   "mode": "i-want",
-  "narration": "The bear had been sitting in his chair for a long, long time. He was getting tired and uncomfortable, and he wanted to go to bed.",
+  "story": [
+    { "text": "The bear had been sitting in his chair for a long, long time.", "image": "bear-long-time.png" },
+    { "text": "He was getting tired and uncomfortable.", "image": "bear-tired.png" },
+    { "text": "He wanted to go to bed.", "image": "bear-wants-bed.png" }
+  ],
   "path": [
     { "pageId": "home", "buttonId": "i-want" },
     { "pageId": "i-want", "buttonId": "go-to-bed" }

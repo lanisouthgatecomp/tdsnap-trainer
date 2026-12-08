@@ -11,10 +11,19 @@
 // Two separate concerns are kept apart on purpose:
 //   - LIVE scanning: his own hand/head switch presses, listened for here.
 //   - DEMO highlighting: the prompting engine moving the highlight itself
-//     to show him something. Demos call highlightButton()/flashSelect()
-//     directly and never touch the live key-listening state, so a demo
-//     can run (or his real presses can be ignored mid-demo) without the
-//     two fighting over the same highlight.
+//     to show him something. Demos call highlightButton()/flashSelect()/
+//     demoAdvanceTo() directly and never touch the live key-listening
+//     state, so a demo can run (or his real presses can be ignored
+//     mid-demo) without the two fighting over the same highlight.
+//
+// Three distinct visual cues, never conflated:
+//   - .scan-highlight -- a solid border: "the thing we are actually on"
+//     (the scan cursor), whether that's really him scanning or a demo
+//     stepping through it for him.
+//   - .scan-goal-glow -- a brightness pulse on the button's OWN pixels,
+//     no added border or icon: "the thing we are trying to get to."
+//   - .scan-demo-select -- a brief distinct flash: "this was just picked,"
+//     used only when a demo simulates the head-switch press itself.
 
 class ScanEngine {
   /**
@@ -105,10 +114,12 @@ class ScanEngine {
     this.onSelect(btn);
   }
 
-  /** Demo/nudge support: highlight a specific button by id WITHOUT going
-   * through live scanning (used to point at the next correct button, or
-   * step through a full-path demo). Returns false if the id isn't on the
-   * current page (a caller bug, not a him-did-something-wrong case). */
+  /** Demo support: sets the scan cursor directly to a specific button by
+   * id, with no stepping animation. Used where we're not trying to
+   * demonstrate the scanning process itself (e.g. nothing to step through
+   * yet on a freshly rendered page) -- for actually teaching "next your
+   * way to it," see demoAdvanceTo() instead. Returns false if the id isn't
+   * on the current page (a caller bug, not a him-did-something-wrong case). */
   highlightButtonId(buttonId) {
     const idx = this.orderedButtons.findIndex((b) => b.id === buttonId);
     if (idx === -1) return false;
@@ -125,6 +136,49 @@ class ScanEngine {
     this.buttonEls[idx].classList.add('scan-demo-select');
     await wait(ms);
     this.buttonEls[idx].classList.remove('scan-demo-select');
+  }
+
+  /** The one-time "here's what we're looking for" goal preview (Levels 1
+   * and 2). Doesn't add a border or icon -- it pulses the BRIGHTNESS of the
+   * button's own already-rendered pixels, so what glows is the real thing,
+   * not a stand-in graphic. Visually distinct from the scan highlight
+   * (used while actually scanning) and the demo-select flash (used when a
+   * demo "presses" a button), so all three read as different moments. */
+  async glowGoal(buttonId, ms) {
+    const idx = this.orderedButtons.findIndex((b) => b.id === buttonId);
+    if (idx === -1) return;
+    this.buttonEls[idx].classList.add('scan-goal-glow');
+    await wait(ms);
+    this.buttonEls[idx].classList.remove('scan-goal-glow');
+  }
+
+  /** The actual teaching moment: the target button glows (brightness-up,
+   * same as glowGoal) and STAYS glowing, while the scan cursor -- the solid
+   * border marking "the thing we are actually on" -- steps forward one
+   * button at a time, exactly like a real hand-switch press would, in the
+   * same order/wraparound live scanning uses. It keeps stepping until the
+   * cursor lines up with the glowing target. This is what actually
+   * demonstrates the "next your way to it" process, instead of just
+   * revealing the answer.
+   *
+   * Leaves the glow ON and the cursor sitting on the target when it
+   * returns -- deliberately doesn't press it for him. A caller doing a
+   * PASSIVE full walkthrough (see prompting-engine.js's _playFullDemo)
+   * follows this with its own flashSelect() to simulate that head-switch
+   * press too; a caller just nudging him toward his OWN next real press
+   * (Level 1) leaves it right here, lined up and ready. */
+  async demoAdvanceTo(buttonId, stepMs) {
+    const targetIdx = this.orderedButtons.findIndex((b) => b.id === buttonId);
+    if (targetIdx === -1) return;
+
+    this.buttonEls[targetIdx].classList.add('scan-goal-glow');
+    if (this.highlightIdx === -1) this._setHighlight(0);
+
+    while (this.highlightIdx !== targetIdx) {
+      await wait(stepMs);
+      this._advanceHighlight();
+    }
+    await wait(stepMs);
   }
 
   getButton(buttonId) {

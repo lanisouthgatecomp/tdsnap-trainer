@@ -64,9 +64,16 @@
 
   // ---- Engines ------------------------------------------------------------
   const scanEngine = new ScanEngine(gridEl, () => {});
+  const storybook = new Storybook({
+    overlayEl: document.getElementById('storybook-overlay'),
+    imageEl: document.getElementById('storybook-image'),
+    placeholderEl: document.getElementById('storybook-placeholder'),
+    textEl: document.getElementById('storybook-text'),
+  });
   const promptingEngine = new PromptingEngine({
     pageMap,
     scanEngine,
+    storybook,
     onStatus: showStatus,
     onComplete: onScenarioComplete,
   });

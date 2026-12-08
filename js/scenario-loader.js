@@ -50,7 +50,15 @@ function validateScenario(s) {
   if (!s || typeof s !== 'object') return 'not a JSON object';
   if (!s.id) return 'missing "id"';
   if (!s.mode) return 'missing "mode"';
-  if (!s.narration) return 'missing "narration"';
+  if (!Array.isArray(s.story) || s.story.length === 0) {
+    return '"story" must be a non-empty array of { text, image? } legs';
+  }
+  for (let i = 0; i < s.story.length; i++) {
+    const leg = s.story[i];
+    if (!leg || typeof leg.text !== 'string' || !leg.text.trim()) {
+      return `story[${i}] needs a non-empty "text"`;
+    }
+  }
   if (!Array.isArray(s.path) || s.path.length === 0) return '"path" must be a non-empty array';
   for (let i = 0; i < s.path.length; i++) {
     const step = s.path[i];

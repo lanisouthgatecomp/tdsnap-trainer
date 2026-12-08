@@ -22,7 +22,11 @@ safe to experiment.
 {
   "id": "snack",
   "mode": "i-want",
-  "narration": "The bear was playing outside, and his tummy started to rumble. He was hungry for a snack.",
+  "story": [
+    { "text": "The bear was playing outside.", "image": "bear-playing.png" },
+    { "text": "His tummy started to rumble.", "image": "bear-tummy-rumble.png" },
+    { "text": "He was hungry for a snack.", "image": "bear-hungry.png" }
+  ],
   "path": [
     { "pageId": "home", "buttonId": "i-want" },
     { "pageId": "i-want", "buttonId": "a-snack" }
@@ -35,7 +39,9 @@ safe to experiment.
 
 - **id** -- short unique name for this scenario (used in logs/errors; doesn't need to be pretty).
 - **mode** -- which theme/category this belongs to (e.g. `"something-wrong"`, `"i-want"`, `"activities"`). Lets the app group or filter scenarios later; pick whatever matches the top-level button this scenario lives under.
-- **narration** -- the short story read aloud before he starts. Should describe the situation WITHOUT saying the exact button labels, so he still has to find them (e.g. say "his hips hurt," not "press Hips").
+- **story** -- the short story, broken into "legs" he reads one at a time, pressing his hand switch to move to the next one (same switch that advances the scan highlight everywhere else). Each leg is `{ "text": "...", "image": "..." }`:
+  - `text` is read aloud and shown on screen. Should describe the situation WITHOUT saying the exact button labels, so he still has to find them (e.g. say "his hips hurt," not "press Hips"). Keep each leg to one short beat -- that's the whole point of splitting it up.
+  - `image` names a file in `scenarios/images/` (e.g. `"bear-tummy-rumble.png"`). Optional -- if it's left out, or the file doesn't exist yet, that leg just shows a generic placeholder instead of breaking. So it's fine to write the story before the art exists.
 - **path** -- the real sequence of button presses from the home page to the target phrase, in order. Each step is `{ "pageId": "...", "buttonId": "..." }`:
   - `pageId` is the page that button lives on.
   - Every step except the last must be a `"navigate"` button in `pagemap.json` (it leads to the next step's page).

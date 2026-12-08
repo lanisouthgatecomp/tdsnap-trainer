@@ -136,13 +136,30 @@ main {
   transition: background 0.1s, border-color 0.1s, transform 0.1s;
 }
 
+/* The scan cursor: "the thing we are actually on" -- a solid border, not a
+   fill, so it never changes how a button's own pixels look (that's
+   .scan-goal-glow's job) and reads cleanly even layered on top of it when
+   the cursor and the goal line up on the same button. */
 .scan-button.scan-highlight {
-  background: var(--highlight);
-  border-color: var(--highlight);
-  color: var(--highlight-text);
-  transform: scale(1.03);
+  border: 4px solid var(--highlight);
+  box-shadow: 0 0 0 3px rgba(255, 210, 63, 0.35);
 }
 
+/* The target: "the thing we are trying to get to" -- brightens the
+   button's own already-rendered pixels (whatever it looks like) rather
+   than overlaying a new color or border. */
+.scan-button.scan-goal-glow {
+  animation: goal-glow-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes goal-glow-pulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.6); }
+}
+
+/* "This was just picked" -- a brief, distinct flash only a DEMO uses to
+   simulate a head-switch press; his own real presses act immediately with
+   no flash. */
 .scan-button.scan-demo-select {
   background: var(--demo-select);
   border-color: var(--demo-select);
@@ -165,6 +182,71 @@ main {
 
 #complete-banner.visible {
   display: flex;
+}
+
+/* Storybook: shown before the real page grid, one "leg" (image + line of
+   text) at a time, advanced by his hand switch. A full-screen overlay so
+   nothing underneath needs to be hidden/shown in step with it. */
+#storybook-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+#storybook-overlay.visible {
+  display: flex;
+}
+
+#storybook-image-wrap {
+  width: min(70vw, 480px);
+  height: min(42vh, 360px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel);
+  border: 2px solid var(--button-border);
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+#storybook-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+#storybook-placeholder {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 5rem;
+}
+
+#storybook-text {
+  font-size: clamp(1.3rem, 4vw, 2.1rem);
+  font-weight: 600;
+  max-width: 44ch;
+  line-height: 1.4;
+}
+
+#storybook-continue-hint {
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 1rem;
+  animation: continue-hint-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes continue-hint-pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
 }
 
 @media (max-width: 600px) {

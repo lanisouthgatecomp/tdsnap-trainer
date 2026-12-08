@@ -36,6 +36,15 @@
     </main>
 
     <div id="complete-banner"></div>
+
+    <div id="storybook-overlay">
+      <div id="storybook-image-wrap">
+        <img id="storybook-image" alt="" />
+        <div id="storybook-placeholder">&#x1F43B;</div>
+      </div>
+      <div id="storybook-text"></div>
+      <div id="storybook-continue-hint">Press your switch to continue</div>
+    </div>
   </div>
 
   <!-- Load order matters: config/speech first, then data loaders, then
@@ -45,6 +54,7 @@
   <script src="js/pagemap-loader.js"></script>
   <script src="js/scenario-loader.js"></script>
   <script src="js/scan-engine.js"></script>
+  <script src="js/storybook.js"></script>
   <script src="js/prompting-engine.js"></script>
   <script src="js/app.js"></script>
 </body>
