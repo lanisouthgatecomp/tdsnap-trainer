@@ -1,0 +1,59 @@
+{
+  "_comment": "PLACEHOLDER page map -- not his real TD Snap layout. This file's SHAPE is what matters right now: pages, buttons, and where each button goes. Once we have the real screenshots and navigation notes, this whole file gets replaced with the real structure (same format), and nothing else in the app needs to change.",
+
+  "startPageId": "home",
+
+  "pages": {
+    "home": {
+      "label": "Home",
+      "grid": { "rows": 2, "cols": 2 },
+      "buttons": [
+        { "id": "something-wrong", "label": "Something's Wrong", "row": 0, "col": 0, "action": "navigate", "target": "something-wrong" },
+        { "id": "i-want",          "label": "I Want",            "row": 0, "col": 1, "action": "navigate", "target": "i-want" },
+        { "id": "activities",      "label": "Activities",        "row": 1, "col": 0, "action": "navigate", "target": "activities" },
+        { "id": "back-home-stub",  "label": "(more pages later)", "row": 1, "col": 1, "action": "navigate", "target": "home" }
+      ]
+    },
+
+    "something-wrong": {
+      "label": "Something's Wrong",
+      "grid": { "rows": 2, "cols": 2 },
+      "buttons": [
+        { "id": "i-have-pain", "label": "I have pain", "row": 0, "col": 0, "action": "navigate", "target": "where-is-pain" },
+        { "id": "im-scared",   "label": "I'm scared",  "row": 0, "col": 1, "action": "speak", "utterance": "I'm scared" },
+        { "id": "back-1",      "label": "Back",        "row": 1, "col": 0, "action": "back" }
+      ]
+    },
+
+    "where-is-pain": {
+      "label": "Where is the pain?",
+      "grid": { "rows": 2, "cols": 2 },
+      "buttons": [
+        { "id": "hips",    "label": "Hips",    "row": 0, "col": 0, "action": "speak", "utterance": "I have pain in my hips" },
+        { "id": "tummy",   "label": "Tummy",   "row": 0, "col": 1, "action": "speak", "utterance": "I have pain in my tummy" },
+        { "id": "head",    "label": "Head",    "row": 1, "col": 0, "action": "speak", "utterance": "I have pain in my head" },
+        { "id": "back-2",  "label": "Back",    "row": 1, "col": 1, "action": "back" }
+      ]
+    },
+
+    "i-want": {
+      "label": "I Want",
+      "grid": { "rows": 2, "cols": 2 },
+      "buttons": [
+        { "id": "go-to-bed", "label": "Go to bed", "row": 0, "col": 0, "action": "speak", "utterance": "I want to go to bed" },
+        { "id": "a-snack",   "label": "A snack",   "row": 0, "col": 1, "action": "speak", "utterance": "I want a snack" },
+        { "id": "back-3",    "label": "Back",      "row": 1, "col": 0, "action": "back" }
+      ]
+    },
+
+    "activities": {
+      "label": "Activities",
+      "grid": { "rows": 2, "cols": 2 },
+      "buttons": [
+        { "id": "play-game",   "label": "Play a game",   "row": 0, "col": 0, "action": "speak", "utterance": "I want to play a game" },
+        { "id": "hear-a-song", "label": "Listen to a song", "row": 0, "col": 1, "action": "speak", "utterance": "I want to listen to a song" },
+        { "id": "back-4",      "label": "Back",          "row": 1, "col": 0, "action": "back" }
+      ]
+    }
+  }
+}

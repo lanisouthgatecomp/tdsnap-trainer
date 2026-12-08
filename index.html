@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>TD Snap Navigation Trainer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>TD Snap Navigation Trainer</h1>
+
+      <label>
+        Scenario
+        <select id="scenario-select"></select>
+      </label>
+
+      <label>
+        Level
+        <select id="level-select">
+          <option value="1">Level 1 -- step by step</option>
+          <option value="2">Level 2 -- show then do</option>
+          <option value="3">Level 3 -- find it yourself</option>
+        </select>
+      </label>
+
+      <button id="start-btn">Start</button>
+    </header>
+
+    <div id="load-errors"></div>
+    <div id="status-bar">Loading...</div>
+
+    <main>
+      <div id="scan-grid"></div>
+    </main>
+
+    <div id="complete-banner"></div>
+  </div>
+
+  <!-- Load order matters: config/speech first, then data loaders, then
+       engines, then app.js which wires everything together. -->
+  <script src="js/config.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/pagemap-loader.js"></script>
+  <script src="js/scenario-loader.js"></script>
+  <script src="js/scan-engine.js"></script>
+  <script src="js/prompting-engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

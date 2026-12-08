@@ -1,0 +1,8 @@
+{
+  "_comment": "One line per scenario file in this folder. Add a new file, then add its filename here -- see README.md for the full authoring steps.",
+  "files": [
+    "pain-hips.json",
+    "bedtime.json",
+    "play-a-game.json"
+  ]
+}

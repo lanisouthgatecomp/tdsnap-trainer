@@ -1,0 +1,192 @@
+// prompting-engine.js
+// The 3-level state machine that actually runs a scenario against the
+// ScanEngine + pageMap. This file has no idea what the scenario IS about
+// (pain, bedtime, a snack) -- it only knows the shape: a start page, a
+// sequence of {pageId, buttonId} steps, and a final utterance. Everything
+// scenario-specific lives in scenarios/*.json.
+//
+// Levels (exactly as specified):
+//   1 - show the next correct button, then ask him to press it. Repeat per step.
+//   2 - demonstrate the WHOLE path once, front to back, then ask him to do
+//       the whole thing unaided.
+//   3 - say the goal (narration only) and let him find it with no help.
+//
+// Rules that apply the SAME way at every level:
+//   - A wrong selection resets the attempt to the very first step.
+//   - 3 wrong selections in a row (within one scenario attempt) trigger a
+//     full demo of the path, then resume asking normally.
+//   - No switch input at all for CONFIG.IDLE_REMINDER_MS triggers a "here's
+//     the one you want" nudge, then goes back to waiting (repeatedly, if
+//     he still doesn't respond).
+//   - Whatever he actually presses really happens (it navigates, or it
+//     speaks its real utterance) even when it's the WRONG button -- this
+//     mirrors his real TD Snap, which doesn't block off-path buttons
+//     either. The "that's not it, let's start over" redirect comes AFTER
+//     that real consequence plays out, not instead of it.
+
+/** Waits for either his next real selection, or CONFIG.IDLE_REMINDER_MS of
+ * silence, whichever comes first. Leaves live input ENABLED either way --
+ * the caller decides what happens next (nudge-and-keep-waiting, or act on
+ * the selection). */
+function waitForSelectionOrIdle(scanEngine, idleMs) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve({ type: 'idle' });
+    }, idleMs);
+    scanEngine.setOnSelect((button) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({ type: 'select', button });
+    });
+    scanEngine.enableLiveInput();
+  });
+}
+
+class PromptingEngine {
+  /**
+   * @param {object} pageMap - loaded via loadPageMap()
+   * @param {ScanEngine} scanEngine
+   * @param {(status: string) => void} [onStatus] - optional on-screen caption
+   * @param {(scenario: object) => void} [onComplete] - called once he reaches
+   *   the real final utterance via the correct path
+   */
+  constructor({ pageMap, scanEngine, onStatus, onComplete }) {
+    this.pageMap = pageMap;
+    this.scanEngine = scanEngine;
+    this.onStatus = onStatus || (() => {});
+    this.onComplete = onComplete || (() => {});
+  }
+
+  /** Runs one scenario at one level, start to finish. Resolves once
+   * onComplete has fired (i.e. he reached the target phrase the right way). */
+  async runScenario(scenario, level) {
+    this.scenario = scenario;
+    this.level = level;
+    this.wrongTries = 0;
+    this.pageHistory = [];
+
+    await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
+    this.onStatus(scenario.narration);
+    await speakAsync(scenario.narration);
+
+    if (level === 2) {
+      await this._playFullDemo();
+      await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
+    }
+
+    await this._attemptLoop();
+  }
+
+  async _goToPage(pageId, opts = {}) {
+    if (opts.recordHistory !== false && this.currentPageId) {
+      this.pageHistory.push(this.currentPageId);
+    }
+    this.currentPageId = pageId;
+    this.scanEngine.renderPage(this.pageMap.pages[pageId]);
+  }
+
+  /** Executes whatever a button really does -- navigate, speak, or go back
+   * -- regardless of whether it was the "right" one. Real TD Snap doesn't
+   * know or care what he's being trained to find; neither should this. */
+  async _executeButton(button) {
+    if (button.action === 'navigate') {
+      await this._goToPage(button.target);
+    } else if (button.action === 'speak') {
+      await speakAsync(button.utterance);
+    } else if (button.action === 'back') {
+      const prev = this.pageHistory.pop() || this.pageMap.startPageId;
+      await this._goToPage(prev, { recordHistory: false });
+    }
+  }
+
+  /** Level 1 / idle-timeout cue: point at the next correct button and say
+   * its label, without pressing it for him. */
+  async _nudge(buttonId) {
+    const btn = this.scanEngine.getButton(buttonId);
+    if (!btn) return;
+    this.onStatus(`Try: ${btn.label}`);
+    await speakAsync(`Press: ${btn.label}`);
+    this.scanEngine.highlightButtonId(buttonId);
+    await wait(CONFIG.NUDGE_PULSE_MS);
+  }
+
+  /** Walks the whole path as a passive demonstration, from the start page,
+   * narrating and highlighting each step and then actually taking it
+   * (so the final step really speaks the target phrase). Used by Level 2's
+   * upfront demo and by the "3 wrong tries" fallback at any level. */
+  async _playFullDemo() {
+    this.scanEngine.disableLiveInput();
+    await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
+    this.onStatus('Watch...');
+    for (const step of this.scenario.path) {
+      const btn = this.scanEngine.getButton(step.buttonId);
+      if (!btn) continue; // shouldn't happen once pagemap-loader has validated the scenario
+      this.onStatus(`Watch: ${btn.label}`);
+      await speakAsync(`Press: ${btn.label}`);
+      this.scanEngine.highlightButtonId(step.buttonId);
+      await wait(CONFIG.DEMO_STEP_MS);
+      await this.scanEngine.flashSelect(step.buttonId, 400);
+      await this._executeButton(btn);
+    }
+  }
+
+  /** The core ask-and-wait cycle that drives him through the path, one
+   * attempt at a time, applying the wrong/idle rules uniformly. */
+  async _attemptLoop() {
+    let stepIndex = 0;
+    let nudgedThisStep = false;
+
+    while (stepIndex < this.scenario.path.length) {
+      const expected = this.scenario.path[stepIndex];
+
+      if (this.level === 1 && !nudgedThisStep) {
+        await this._nudge(expected.buttonId);
+        nudgedThisStep = true;
+      }
+
+      const result = await waitForSelectionOrIdle(this.scanEngine, CONFIG.IDLE_REMINDER_MS);
+
+      if (result.type === 'idle') {
+        this.scanEngine.disableLiveInput();
+        await this._nudge(expected.buttonId);
+        continue; // same step; wait again
+      }
+
+      const picked = result.button;
+      const isCorrect = picked.id === expected.buttonId;
+      this.scanEngine.disableLiveInput();
+
+      // Let his actual choice really happen first, exactly like the real device.
+      await this._executeButton(picked);
+
+      if (isCorrect) {
+        this.wrongTries = 0;
+        if (stepIndex === this.scenario.path.length - 1) {
+          this.onComplete(this.scenario);
+          return;
+        }
+        stepIndex++;
+        nudgedThisStep = false;
+        continue;
+      }
+
+      // Wrong: react, then restart the whole attempt from step 1.
+      this.wrongTries++;
+      if (this.wrongTries >= CONFIG.MAX_WRONG_TRIES) {
+        await speakAsync("Let's watch it together.");
+        await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
+        await this._playFullDemo();
+        this.wrongTries = 0;
+      } else {
+        await speakAsync("That's not it. Let's start again.");
+      }
+      await this._goToPage(this.pageMap.startPageId, { recordHistory: false });
+      stepIndex = 0;
+      nudgedThisStep = false;
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "play-a-game",
+  "mode": "activities",
+  "narration": "The bear finished all of his chores. Now it was free time, and he wanted to play a game.",
+  "path": [
+    { "pageId": "home", "buttonId": "activities" },
+    { "pageId": "activities", "buttonId": "play-game" }
+  ],
+  "finalUtterance": "I want to play a game"
+}

@@ -1,0 +1,172 @@
+/* style.css
+   High-contrast, large-target styling meant to be swapped out for a close
+   match to real TD Snap once we have screenshots (see pagemap.json's
+   _comment). Until then this favors: big touch/scan targets, a highlight
+   state that's impossible to miss, and a layout that holds up on an iPad
+   in either orientation. */
+
+:root {
+  --bg: #11151c;
+  --panel: #1b212b;
+  --text: #f4f6f8;
+  --muted: #9aa5b1;
+  --button-bg: #2a3444;
+  --button-border: #3c4859;
+  --highlight: #ffd23f;
+  --highlight-text: #1b212b;
+  --demo-select: #4caf50;
+  --accent: #5b8def;
+  --danger: #e05d5d;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+header {
+  padding: 10px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--button-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+header h1 {
+  font-size: 1.1rem;
+  margin: 0;
+  margin-right: auto;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+header label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+header select, header button {
+  font-size: 1rem;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
+  color: var(--text);
+}
+
+#start-btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #0a1322;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 10px 18px;
+}
+
+#start-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#status-bar {
+  padding: 10px 16px;
+  background: #141a23;
+  border-bottom: 1px solid var(--button-border);
+  min-height: 1.4em;
+  font-size: 1.15rem;
+  color: var(--text);
+}
+
+#load-errors {
+  padding: 8px 16px;
+  background: #3a1f1f;
+  color: #ffd3d3;
+  font-size: 0.85rem;
+  display: none;
+}
+
+#load-errors.visible { display: block; }
+
+main {
+  flex: 1;
+  display: flex;
+  padding: 16px;
+  overflow: hidden;
+}
+
+#scan-grid {
+  flex: 1;
+  display: grid;
+  grid-template-rows: repeat(var(--grid-rows, 2), 1fr);
+  grid-template-columns: repeat(var(--grid-cols, 2), 1fr);
+  gap: 14px;
+}
+
+.scan-button {
+  background: var(--button-bg);
+  border: 3px solid var(--button-border);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: clamp(1rem, 3vw, 1.8rem);
+  font-weight: 600;
+  padding: 10px;
+  user-select: none;
+  transition: background 0.1s, border-color 0.1s, transform 0.1s;
+}
+
+.scan-button.scan-highlight {
+  background: var(--highlight);
+  border-color: var(--highlight);
+  color: var(--highlight-text);
+  transform: scale(1.03);
+}
+
+.scan-button.scan-demo-select {
+  background: var(--demo-select);
+  border-color: var(--demo-select);
+  color: #06210a;
+}
+
+#complete-banner {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 20, 15, 0.92);
+  color: #d7ffe0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 20px;
+}
+
+#complete-banner.visible {
+  display: flex;
+}
+
+@media (max-width: 600px) {
+  header h1 { display: none; }
+}

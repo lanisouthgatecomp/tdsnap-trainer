@@ -1,0 +1,10 @@
+{
+  "id": "bedtime",
+  "mode": "i-want",
+  "narration": "The bear had been sitting in his chair for a long, long time. He was getting tired and uncomfortable, and he wanted to go to bed.",
+  "path": [
+    { "pageId": "home", "buttonId": "i-want" },
+    { "pageId": "i-want", "buttonId": "go-to-bed" }
+  ],
+  "finalUtterance": "I want to go to bed"
+}
