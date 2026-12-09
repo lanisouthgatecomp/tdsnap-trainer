@@ -2,9 +2,9 @@
   "id": "bedtime",
   "mode": "i-want",
   "story": [
-    { "text": "The bear had been sitting in his chair for a long, long time.", "image": "bear-long-time.png" },
-    { "text": "He was getting tired and uncomfortable.", "image": "bear-tired.png" },
-    { "text": "He wanted to go to bed.", "image": "bear-wants-bed.png" }
+    { "text": "The lion had been sitting in his chair for a long, long time.", "image": "lion-long-time.png" },
+    { "text": "He was getting tired and uncomfortable.", "image": "lion-tired.png" },
+    { "text": "He wanted to go to bed.", "image": "lion-wants-bed.png" }
   ],
   "path": [
     { "pageId": "home", "buttonId": "i-want" },
