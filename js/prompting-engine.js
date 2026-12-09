@@ -12,12 +12,13 @@
 //       the WHOLE path front to back -- the same voice he'd hear pressing
 //       his own hand switch, announcing every button it passes on the way,
 //       not just the targets. THEN the ongoing practice begins: for each
-//       step, the correct button glows (green, throbbing -- "the thing
-//       we're looking for") on the real page, and HE scans his own way to
-//       it with his own hand switch and presses the real head switch to
-//       select it -- the system names the target once but never moves the
-//       cursor for him here; that would do the finding FOR him, which is
-//       the one thing Stage 4 ("he needs to find it himself") is for.
+//       step, the correct button glows (bright yellow, throbbing -- "the
+//       thing we're looking for") on the real page, and HE scans his own
+//       way to it with his own hand switch and presses the real head
+//       switch to select it -- the system names the target once but never
+//       moves the cursor for him here; that would do the finding FOR him,
+//       which is the one thing Stage 4 ("he needs to find it himself") is
+//       for.
 //       A WRONG press here is BLOCKED (see _attemptLoopGuided): nothing
 //       actually navigates or speaks, it just reminds him what he's
 //       looking for and lets him try again from right where he is.
@@ -79,8 +80,19 @@ function waitForHandSwitch() {
 /** Waits for either his next real selection, or CONFIG.IDLE_REMINDER_MS of
  * silence, whichever comes first. Leaves live input ENABLED either way --
  * the caller decides what happens next (nudge-and-keep-waiting, or act on
- * the selection). */
-function waitForSelectionOrIdle(scanEngine, idleMs) {
+ * the selection).
+ *
+ * Every caller gets here right after something just finished talking (the
+ * per-step nudge's "Let's find: ...", the idle re-nudge, or "Now it's your
+ * turn." before the very first step) -- and enabling live input here can
+ * itself trigger speech immediately, via enableLiveInput()'s "nothing
+ * highlighted yet -> land on button 0" rule, which speaks that button's
+ * label with speakInterrupt (CANCELS whatever's still talking). So this
+ * pauses for CONFIG.SPEECH_SETTLE_MS first -- see that constant's comment
+ * in config.js for exactly why a brief silent gap is needed even though
+ * the previous speakAsync() call has already resolved. */
+async function waitForSelectionOrIdle(scanEngine, idleMs) {
+  await wait(CONFIG.SPEECH_SETTLE_MS);
   return new Promise((resolve) => {
     let settled = false;
     const timer = setTimeout(() => {
@@ -202,7 +214,7 @@ class PromptingEngine {
 
   /** Level 1 / idle-timeout cue for Stage 4 ("he needs to find it himself,"
    * Lani's own name for this part): names the target out loud and sets it
-   * glowing (the green throb -- see scan-engine.js's header), and does
+   * glowing (the yellow throb -- see scan-engine.js's header), and does
    * NOTHING else. It deliberately does NOT touch the cursor. That used to
    * demoAdvanceTo() the cursor over to the target for him, which Lani
    * caught doing exactly what this stage isn't supposed to do (find it FOR

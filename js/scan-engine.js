@@ -33,19 +33,23 @@
 //     as .scan-highlight, just a deliberately different look so it's never
 //     mistaken for "this is you, in control" (red is reserved for that).
 //   - .scan-goal-glow -- "the thing we are trying to get to": a
-//     light-GREEN, semi-transparent layer painted OVER the button's own
+//     bright-YELLOW, semi-transparent layer painted OVER the button's own
 //     pixels (an ::after overlay, not a filter on the image itself) whose
 //     OPACITY throbs slowly from dark to light and back. Lani asked for
 //     this directly, in these terms, after the earlier brightness-pulse
 //     version turned out too subtle to spot against a busy real screenshot
 //     for a child with cortical visual impairment -- a tinted layer you can
 //     still see the real button's shape through reads far more clearly
-//     than a brightness tweak. Used in TWO places: Stage 2's goal preview
-//     (_previewGoal) and Stage 4's "find it yourself" hint (_nudge) -- see
-//     the Stage 4 note below for why it's alone there, with no cursor.
+//     than a brightness tweak. Originally a green tint; Lani later asked
+//     for brighter still, so it's now yellow (#ffe600), which pops much
+//     more against the dark UI chrome and the mostly-cool real TD Snap
+//     screenshots than green did at the same opacity. Used in TWO places:
+//     Stage 2's goal preview (_previewGoal) and Stage 4's "find it
+//     yourself" hint (_nudge) -- see the Stage 4 note below for why it's
+//     alone there, with no cursor.
 //   - .scan-demo-select -- a brief WHITE flash: "this was just picked,"
 //     used only when a demo simulates the head-switch press itself
-//     (Stage 3's walkthrough). Deliberately NOT green, so it can never be
+//     (Stage 3's walkthrough). Deliberately NOT yellow, so it can never be
 //     mistaken for the goal glow sitting on a neighboring button.
 //
 // STAGE 4 REDESIGN ("he needs to find it himself" -- Lani's own name for
@@ -53,7 +57,7 @@
 // with demoAdvanceTo(), then hand control back from wherever it landed.
 // Lani caught both problems this caused -- it did the finding FOR him, and
 // then live input picked up mid-page instead of at the start -- and asked
-// for the opposite: no cursor animation at all here, just the green throb
+// for the opposite: no cursor animation at all here, just the yellow throb
 // sitting on the real target while he scans the page himself from button
 // one with his own hand switch, hearing each one named as he passes it.
 // So _nudge() now only speaks the target's name and calls startGlow() --
@@ -73,7 +77,7 @@
 // resets the armed target. See armGoalChime()'s own comment for exactly
 // why this is gated to Level 1 and not every level the nudge runs at.
 //
-// Picking red/orange/green/white was a reasonable first pass for strong,
+// Picking red/orange/yellow/white was a reasonable first pass for strong,
 // unambiguous contrast against each other and against real TD Snap button
 // colors -- not a clinical judgment. If his therapy team wants different
 // colors for his specific vision needs, they're the four CSS custom
@@ -288,11 +292,19 @@ class ScanEngine {
    * or demo has finished. */
   enableLiveInput() {
     this.liveInputEnabled = true;
+    // Exposed as a plain DOM attribute (not just the JS flag above) so
+    // tooling/tests can poll for "his real turn has actually started" from
+    // outside this class -- see CONFIG.SPEECH_SETTLE_MS: there's a brief,
+    // deliberate gap between something finishing speaking and this actually
+    // being called, so a test (or a future feature) that assumed "the
+    // status text changed" == "live input is on" would be racing this gap.
+    if (this.container) this.container.dataset.liveInput = 'true';
     if (this.highlightIdx === -1) this._setHighlight(0);
   }
 
   disableLiveInput() {
     this.liveInputEnabled = false;
+    if (this.container) this.container.dataset.liveInput = 'false';
   }
 
   _onKeyDown(e) {
@@ -377,7 +389,7 @@ class ScanEngine {
     this.buttonEls[idx].classList.remove('scan-demo-select');
   }
 
-  /** Turns the slow throbbing green "this is the goal" overlay on/off for a
+  /** Turns the slow throbbing yellow "this is the goal" overlay on/off for a
    * specific button. Split into start/stop (rather than a single timed
    * call) so a caller can hold it for as long as it needs to -- e.g. until
    * HE presses his hand switch to say he's ready to move on, not a fixed

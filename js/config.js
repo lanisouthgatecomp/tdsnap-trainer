@@ -32,6 +32,24 @@ const CONFIG = {
   HAND_SWITCH_KEY: ' ',
   HEAD_SWITCH_KEY: 'Enter',
 
+  // A short silent buffer (ms) inserted right after a speakAsync() line
+  // finishes and before the live cursor is handed back to him -- Lani
+  // caught this directly on Stage 4's very first choice: "Let's find: I
+  // want" was getting cut off, finishing as just "...want" or even losing
+  // the target name entirely, because the live cursor landing on the
+  // page's first button (e.g. "songs") speaks that button's name
+  // (speakInterrupt, which CANCELS whatever's talking) the instant
+  // speakAsync's promise resolves. In a real browser's speech engine, that
+  // promise can resolve a little before the actual audio has finished
+  // playing (the "sound card still has a tail to play out" gap) -- so
+  // without this pause, the very next thing that talks can clip the end of
+  // the line before it. See waitForSelectionOrIdle() in
+  // prompting-engine.js, the one chokepoint every hand-off from
+  // "something just finished talking" to "live input is on" goes through
+  // (the per-step nudge, the idle-timeout re-nudge, and "Now it's your
+  // turn." at the start of every attempt).
+  SPEECH_SETTLE_MS: 400,
+
   // Default scan strategy. 'linear' = highlight moves through every button
   // on the page one at a time, in reading order (left-to-right, top-to-
   // bottom), hand switch advances it, head switch selects it. This is a

@@ -19,7 +19,7 @@
      needs to change. */
   --highlight: #ff1a1a;      /* RED: the live cursor -- "you are here" */
   --demo-cursor: #ff9a3c;    /* ORANGE: the system's cursor, Stage 3 only */
-  --goal-glow: #3ddc5a;      /* GREEN: the target, throbbing (Stages 2 & 4) */
+  --goal-glow: #ffe600;      /* YELLOW: the target, throbbing (Stages 2 & 4) */
   --demo-select: #ffffff;    /* WHITE: "this was just picked," Stage 3 only */
   --highlight-text: #1b212b;
   --accent: #5b8def;
@@ -220,14 +220,15 @@ main {
   box-shadow: 0 0 0 3px rgba(255, 154, 60, 0.35);
 }
 
-/* The GOAL: "the thing we are trying to get to" -- a translucent GREEN
+/* The GOAL: "the thing we are trying to get to" -- a translucent YELLOW
    layer painted OVER the button's own pixels via ::after (not a filter on
    the button itself), whose opacity throbs slowly from dark to light and
    back. Lani asked for exactly this, in these words, after the earlier
    brightness-pulse version proved too subtle against a busy real
    screenshot for a child with cortical visual impairment -- a tinted
    overlay you can still see the real button's shape through reads far
-   more clearly than a brightness tweak did.
+   more clearly than a brightness tweak did. Originally green; switched to
+   a brighter yellow because green still wasn't visible enough for him.
 
    SAFETY: he has epilepsy. This must stay a slow, low-contrast throb, not
    a flash -- a 4s cycle is 0.25Hz, far under any photosensitive-seizure
@@ -255,7 +256,7 @@ main {
 
 /* "This was just picked" -- a brief WHITE flash only a DEMO (Stage 3) uses
    to simulate a head-switch press; his own real presses act immediately
-   with no flash. Deliberately not green, so it's never confused with the
+   with no flash. Deliberately not yellow, so it's never confused with the
    goal glow possibly sitting on a neighboring button at the same time. */
 .scan-button.scan-demo-select {
   background: var(--demo-select);
@@ -312,7 +313,7 @@ main {
   box-shadow: 0 0 0 5px rgba(255, 154, 60, 0.35) inset;
 }
 
-/* Goal glow, on a sprite: the same translucent-GREEN throbbing overlay as
+/* Goal glow, on a sprite: the same translucent-YELLOW throbbing overlay as
    grid mode, via ::after so it sits on top of the sprite's background-image
    crop without disturbing it. Same epilepsy-safety note applies -- see
    goal-glow-throb above. */
@@ -329,7 +330,7 @@ main {
    without hiding the real button underneath, so this uses a bright WHITE
    outline + a brief brightness bump instead -- still a clearly distinct
    one-off flash (Stage 3 only), just one that keeps the real picture
-   visible under it, and never green so it can't be confused with a
+   visible under it, and never yellow so it can't be confused with a
    neighboring goal glow. */
 .scan-sprite.scan-demo-select {
   outline: 6px solid var(--demo-select);
