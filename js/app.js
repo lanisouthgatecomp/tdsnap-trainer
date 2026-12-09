@@ -132,6 +132,15 @@
     levelSelect.disabled = false;
     completeBanner.textContent = `Great job finding: "${scenario.finalUtterance}"`;
     completeBanner.classList.add('visible');
+    // The banner's praise text was never actually said aloud -- Lani caught
+    // this directly (he can't read, so a flash of on-screen text alone is
+    // invisible to him). The real target phrase itself (e.g. "I want to go
+    // to bed") already gets spoken as part of actually pressing that real
+    // button (see PromptingEngine._executeButton's 'speak' case), so this
+    // is just the separate congratulatory line, not a repeat of the phrase.
+    // Fire-and-forget (not awaited) -- nothing downstream of onComplete
+    // needs to wait on it.
+    speakAsync('Great job! You found it!');
     setTimeout(() => completeBanner.classList.remove('visible'), 2500);
   }
 
