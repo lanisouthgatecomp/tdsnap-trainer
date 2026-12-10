@@ -336,14 +336,24 @@ class ScanEngine {
    * demoAdvanceTo's onVisit) already narrate deliberately, in full and in
    * order with speakAsync -- speaking again here would double it up.
    *
-   * Also plays a short friendly chime (playChime(), speech.js) ALONGSIDE
-   * the spoken label whenever this live landing is on the button
+   * Also plays a short friendly chime (playChime(), speech.js) AFTER the
+   * spoken label finishes whenever this live landing is on the button
    * armGoalChime() last armed -- Lani's own suggestion: an extra audio
    * confirmation that he's actually ON the target, layered on top of (not
    * instead of) hearing its name. The caller decides when to arm it
    * (prompting-engine.js's _nudge only does so at Level 1); this just fires
    * it, every time he lands there, including a repeat pass if he scans by
-   * and comes back around. */
+   * and comes back around.
+   *
+   * The chime is scheduled via speakInterrupt's onEnd callback, not played
+   * right alongside the speakInterrupt() call -- Lani caught the chime
+   * landing before/over the spoken word, because playChime() is near-
+   * instant (Web Audio) while the browser's TTS still has to actually
+   * start producing audio, so firing both in the same tick had the chime
+   * finishing before the label was even properly underway. Routing it
+   * through onEnd means it only plays once the label has genuinely
+   * finished being heard, and naturally gets dropped (not fired late) if a
+   * quick second press cancels this utterance before it ends. */
   _setHighlight(idx) {
     this.buttonEls.forEach((el) => el.classList.remove('scan-highlight', 'scan-demo-cursor'));
     this.highlightIdx = idx;
@@ -353,8 +363,8 @@ class ScanEngine {
       const btn = this.orderedButtons[idx];
       this.onHighlightChange(btn);
       if (this.liveInputEnabled) {
-        speakInterrupt(btn.label);
-        if (idx === this._chimeTargetIdx) playChime();
+        const shouldChime = idx === this._chimeTargetIdx;
+        speakInterrupt(btn.label, shouldChime ? playChime : undefined);
       }
     }
   }

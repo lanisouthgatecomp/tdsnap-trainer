@@ -33,11 +33,30 @@ function wait(ms) {
  * leftover line from the previous leg beats letting two legs' narration
  * overlap and garble together. Not used for anything that needs to be
  * guaranteed heard in full and in order -- for that, see speakAsync, which
- * the rest of training playback awaits. */
-function speakInterrupt(text) {
-  if (!('speechSynthesis' in window)) return;
+ * the rest of training playback awaits.
+ *
+ * @param {string} text
+ * @param {() => void} [onEnd] - optional, called once THIS utterance
+ *   actually finishes being heard (SpeechSynthesisUtterance's 'end' event),
+ *   NOT once this function returns (it returns immediately -- speech is
+ *   asynchronous). Still fire-and-forget from the caller's point of view
+ *   (nothing here is awaited), but lets a caller sequence something to
+ *   happen strictly after the audio, not merely after the JS call that
+ *   kicked it off. Added for scan-engine.js's goal chime: Lani caught the
+ *   chime landing before/over the spoken label instead of after it, because
+ *   playChime() (near-instant Web Audio) used to fire in the same tick as
+ *   this function's call, well before the browser's TTS had actually
+ *   produced any audio for the label. Deliberately NOT also fired from
+ *   onerror -- if THIS utterance gets cut off by a newer speakInterrupt()
+ *   call (see window.speechSynthesis.cancel() below) before it finishes,
+ *   its onEnd should just be dropped, not fired late for a label that's no
+ *   longer the current one. */
+function speakInterrupt(text, onEnd) {
+  if (!('speechSynthesis' in window)) { if (onEnd) onEnd(); return; }
   window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  const utter = new SpeechSynthesisUtterance(text);
+  if (onEnd) utter.onend = onEnd;
+  window.speechSynthesis.speak(utter);
 }
 
 /** A short, gentle two-note chime -- not speech, just a friendly "you found

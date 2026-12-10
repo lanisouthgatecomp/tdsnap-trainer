@@ -296,6 +296,28 @@ class PromptingEngine {
         await speakAsync(visited.label);
       });
       await this.scanEngine.flashSelect(step.buttonId, 400);
+      // Lani caught this directly: for a NAVIGATE button (a category, not
+      // yet the final phrase), the only "this one got picked" signal used
+      // to be the white scan-demo-select flash just above -- a VISUAL-ONLY
+      // cue, and she doesn't want him relying on a visual indicator alone
+      // for "this was selected." A 'speak' button doesn't have this gap:
+      // _executeButton below actually speaks its real utterance as part of
+      // really pressing it, which doubles as an audible "yes, this one"
+      // confirmation on top of the name he already heard landing on it
+      // (demoAdvanceTo's onVisit, just above). A navigate button has no
+      // utterance of its own to fall back on, so without this it would go
+      // straight from "visited" to silently cutting to the next page.
+      // Repeating the label here -- not a generic "selected!" -- keeps the
+      // voice saying the one thing that actually matters: which button this
+      // was. Scoped to _playDemo only (Stage 3's full walkthrough and the
+      // Level-1/2 rescue re-demo): this is deliberately NOT applied to his
+      // own real live presses in the attempt loops below, since Level 3 in
+      // particular is supposed to behave exactly like his actual TD Snap,
+      // and the real device doesn't announce a category selection either
+      // -- only this narrated/teaching demo needs the extra confirmation.
+      if (btn.action === 'navigate') {
+        await speakAsync(btn.label);
+      }
       await this._executeButton(btn);
     }
   }
