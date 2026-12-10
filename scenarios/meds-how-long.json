@@ -1,0 +1,14 @@
+{
+  "id": "meds-how-long",
+  "mode": "pain-questions",
+  "story": [
+    { "text": "The tiger was in the middle of his therapy, working hard.", "image": "tiger-therapy.png" },
+    { "text": "It wasn't time for his medicine yet -- he still had more to get through.", "image": "tiger-not-time-yet.png" },
+    { "text": "He wanted to know just how much longer he'd have to wait.", "image": "tiger-wondering-how-long.png" }
+  ],
+  "path": [
+    { "pageId": "home", "buttonId": "pain-questions" },
+    { "pageId": "pain-questions", "buttonId": "how-long" }
+  ],
+  "finalUtterance": "how long?"
+}

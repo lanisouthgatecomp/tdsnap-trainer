@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <title>TD Snap Navigation Trainer</title>
-  <link rel="stylesheet" href="css/style.css?v=11" />
+  <link rel="stylesheet" href="css/style.css?v=12" />
 </head>
 <body>
   <div id="app">
@@ -28,6 +28,8 @@
       <button id="start-btn">Start</button>
 
       <button id="debug-toggle-btn" title="Freely drive the real pagemap with next/select to check borders, labels, wraparound, and navigation after any TD Snap or pagemap change">Debug: Test Mapping</button>
+
+      <button id="progress-toggle-btn" title="See how he's doing across past sessions: completion time, how much help he's needed, by scenario and level">Progress</button>
     </header>
 
     <div id="debug-bar" class="hidden">
@@ -57,12 +59,55 @@
       <div id="storybook-text"></div>
       <div id="storybook-continue-hint">Press your switch to continue</div>
     </div>
+
+    <div id="progress-overlay">
+      <div id="progress-panel">
+        <div id="progress-panel-header">
+          <h2>Progress</h2>
+          <div id="progress-panel-actions">
+            <button id="progress-export-json-btn">Export JSON</button>
+            <button id="progress-export-csv-btn">Export CSV</button>
+            <button id="progress-close-btn">Close</button>
+          </div>
+        </div>
+        <div id="progress-panel-body">
+          <p id="progress-empty-note" class="hidden">No runs recorded yet -- stats will appear here after he completes (or starts and stops) at least one scenario.</p>
+          <table id="progress-summary-table" class="hidden">
+            <thead>
+              <tr>
+                <th>Scenario</th>
+                <th>Level</th>
+                <th>Attempts</th>
+                <th>Completed</th>
+                <th>Avg. time</th>
+                <th>Avg. help/run</th>
+              </tr>
+            </thead>
+            <tbody id="progress-summary-tbody"></tbody>
+          </table>
+          <h3 id="progress-recent-heading" class="hidden">Most recent runs</h3>
+          <table id="progress-recent-table" class="hidden">
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>Scenario</th>
+                <th>Level</th>
+                <th>Result</th>
+                <th>Time</th>
+                <th>Help needed</th>
+              </tr>
+            </thead>
+            <tbody id="progress-recent-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Load order matters: config/speech first, then data loaders, then
        engines, then app.js which wires everything together.
 
-       The "?v=11" on every local file below (css included) is a cache-buster:
+       The "?v=12" on every local file below (css included) is a cache-buster:
        GitHub Pages / mobile Safari can keep serving an OLD cached copy of a
        .js or .css file for a while even after a fresh push, with no error
        anywhere -- the old file just quietly runs fine on its own and has no
@@ -71,14 +116,15 @@
        hit. Bump ALL of them together (easiest: find-and-replace "v=3" with
        the next number) whenever pushing a JS/CSS change, pagemap.json is
        fetched with cache:'no-store' already so it doesn't need this. -->
-  <script src="js/config.js?v=11"></script>
-  <script src="js/speech.js?v=11"></script>
-  <script src="js/pagemap-loader.js?v=11"></script>
-  <script src="js/scenario-loader.js?v=11"></script>
-  <script src="js/scan-engine.js?v=11"></script>
-  <script src="js/storybook.js?v=11"></script>
-  <script src="js/prompting-engine.js?v=11"></script>
-  <script src="js/debug-mode.js?v=11"></script>
-  <script src="js/app.js?v=11"></script>
+  <script src="js/config.js?v=12"></script>
+  <script src="js/speech.js?v=12"></script>
+  <script src="js/pagemap-loader.js?v=12"></script>
+  <script src="js/scenario-loader.js?v=12"></script>
+  <script src="js/progress-store.js?v=12"></script>
+  <script src="js/scan-engine.js?v=12"></script>
+  <script src="js/storybook.js?v=12"></script>
+  <script src="js/prompting-engine.js?v=12"></script>
+  <script src="js/debug-mode.js?v=12"></script>
+  <script src="js/app.js?v=12"></script>
 </body>
 </html>

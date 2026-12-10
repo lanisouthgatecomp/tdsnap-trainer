@@ -422,6 +422,114 @@ main {
   50% { opacity: 0.9; }
 }
 
+/* Progress panel: for Lani and his therapist to review across-session
+   stats, not something he interacts with -- a plain modal overlay is fine
+   here (unlike the storybook/scan areas, nothing about this needs to be
+   switch-accessible or epilepsy-safe-animated). Disabled/opened only while
+   no scenario is actively running -- see app.js. */
+#progress-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(8, 11, 15, 0.75);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+#progress-overlay.visible {
+  display: flex;
+}
+
+#progress-panel {
+  background: var(--panel);
+  border: 1px solid var(--button-border);
+  border-radius: 16px;
+  width: min(900px, 100%);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#progress-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--button-border);
+}
+
+#progress-panel-header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+#progress-panel-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#progress-panel-actions button {
+  font-size: 0.9rem;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+#progress-close-btn {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+#progress-panel-body {
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+}
+
+#progress-panel-body h3 {
+  margin: 20px 0 10px;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+#progress-empty-note {
+  color: var(--muted);
+}
+
+#progress-summary-table, #progress-recent-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+#progress-summary-table th, #progress-summary-table td,
+#progress-recent-table th, #progress-recent-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--button-border);
+  white-space: nowrap;
+}
+
+#progress-summary-table th, #progress-recent-table th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
 @media (max-width: 600px) {
   header h1 { display: none; }
+  #progress-summary-table, #progress-recent-table { font-size: 0.8rem; }
+  #progress-summary-table th, #progress-summary-table td,
+  #progress-recent-table th, #progress-recent-table td { padding: 6px; }
 }

@@ -58,6 +58,16 @@
 // All of this is expected to change shape once his therapy team and his
 // own real use of it surface things we didn't anticipate -- kept as simple
 // and as easy to retune (via config.js) as the mechanics allow.
+//
+// PROGRESS TRACKING: this file has no idea localStorage or ProgressStore
+// exist -- it just calls the onHelpEvent(kind) hook (constructor option)
+// at the exact three moments "he needed help" happens: 'idle' (the
+// no-input re-nudge, every level), 'wrong' (a wrong pick -- BLOCKED at
+// Levels 1/2, really happened at Level 3), and 'rescue' (the 3-wrong-tries
+// re-demo, Levels 1/2 only). app.js wires that hook to ProgressStore so
+// Lani and his therapist can see this trend across sessions, not just
+// during one live run -- see progress-store.js for the actual persistence
+// and what each kind means for the numbers they'll be looking at.
 
 /** Waits for his next hand-switch press, with no choice involved yet -- the
  * "I'm ready, show me more" gate used between beats he isn't being asked to
@@ -118,13 +128,19 @@ class PromptingEngine {
    * @param {(status: string) => void} [onStatus] - optional on-screen caption
    * @param {(scenario: object) => void} [onComplete] - called once he reaches
    *   the real final utterance via the correct path
+   * @param {(kind: 'idle'|'wrong'|'rescue') => void} [onHelpEvent] - fired
+   *   each time he needed some form of help, for ProgressStore (app.js) to
+   *   tally -- see progress-store.js's header for what each kind means.
+   *   Purely an observability hook: nothing here changes behavior based on
+   *   whether a listener is attached.
    */
-  constructor({ pageMap, scanEngine, storybook, onStatus, onComplete }) {
+  constructor({ pageMap, scanEngine, storybook, onStatus, onComplete, onHelpEvent }) {
     this.pageMap = pageMap;
     this.scanEngine = scanEngine;
     this.storybook = storybook;
     this.onStatus = onStatus || (() => {});
     this.onComplete = onComplete || (() => {});
+    this.onHelpEvent = onHelpEvent || (() => {});
   }
 
   /** Runs one scenario at one level, start to finish. Resolves once
@@ -331,6 +347,7 @@ class PromptingEngine {
 
       if (result.type === 'idle') {
         this.scanEngine.disableLiveInput();
+        this.onHelpEvent('idle');
         await this._nudge(expected.buttonId);
         continue; // same step; wait again
       }
@@ -358,6 +375,7 @@ class PromptingEngine {
       // actually looking for (Lani asked for this directly -- see
       // _labelFor()) and go back to waiting, same step, same page.
       this.wrongTries++;
+      this.onHelpEvent('wrong');
       if (this.wrongTries >= CONFIG.MAX_WRONG_TRIES) {
         // Re-demo ONLY the leg he's stuck on (_playDemo(stepIndex, 1)) --
         // see _playDemo's own comment for why that's true even when
@@ -368,6 +386,7 @@ class PromptingEngine {
         // page, before handing back to live input -- otherwise he'd be
         // asked to "try again" from wherever the demo itself ended up,
         // not from where the actual retry needs to start.
+        this.onHelpEvent('rescue');
         await speakAsync("Let's watch it together.");
         await this._playDemo(stepIndex, 1);
         await this._goToPage(expected.pageId, { recordHistory: false });
@@ -407,6 +426,7 @@ class PromptingEngine {
 
       if (result.type === 'idle') {
         this.scanEngine.disableLiveInput();
+        this.onHelpEvent('idle');
         // If he's wandered off to a page the expected button isn't on,
         // _nudge() -> scanEngine.getButton() finds nothing and this is a
         // harmless no-op -- intentionally so, since reaching across pages
@@ -419,6 +439,7 @@ class PromptingEngine {
       const picked = result.button;
       const isCorrect = picked.id === expected.buttonId && this.currentPageId === expected.pageId;
       this.scanEngine.disableLiveInput();
+      if (!isCorrect) this.onHelpEvent('wrong');
 
       // Whatever he actually pressed really happens, right or wrong --
       // exactly like his real device.
