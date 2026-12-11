@@ -66,7 +66,50 @@ const CONFIG = {
   // slower than the per-step nudge below, since this is a full rehearsal
   // with a voice line at every button, not a quick hint -- give him time to
   // actually process each one before it moves on.
-  DEMO_STEP_MS: 1400,
+  //
+  // THESE TWO ARE NOW RUNTIME-MUTABLE, not fixed constants -- see
+  // DEMO_SPEED_PRESETS below. After the first real in-person session with
+  // his SLP and the aide (everyone loved the app, but both the "nexting"
+  // between items here AND the pause while a category is actually being
+  // entered, DEMO_SELECT_FLASH_MS just below, were too fast for him to
+  // follow in person), Lani asked to make this adjustable on the fly rather
+  // than something she has to ask to have changed and redeployed each time.
+  // So these two fields hold whichever preset is CURRENTLY ACTIVE (applied
+  // by applyDemoSpeed(), called from app.js on load with whatever was last
+  // saved, and again whenever the header's "Demo speed" control changes) --
+  // prompting-engine.js just reads CONFIG.DEMO_STEP_MS /
+  // CONFIG.DEMO_SELECT_FLASH_MS as plain values and has no idea presets
+  // exist. Initialized here to the 'normal' preset's values so the app
+  // still behaves sanely even if applyDemoSpeed() were never called.
+  DEMO_STEP_MS: 2200,
+
+  // How long the demo HOLDS on a button once it's actually been chosen
+  // (the white "this was just picked" flash, scan-engine.js's
+  // .scan-demo-select) before the real action -- navigating to the next
+  // page, or speaking the final phrase -- actually happens. This is the
+  // "entering a category" pause Lani flagged alongside DEMO_STEP_MS above:
+  // previously a 400ms constant inlined at the one call site
+  // (prompting-engine.js's _playDemo), now named and tunable here for the
+  // same reason as every other timing knob in this file. See
+  // DEMO_SPEED_PRESETS below -- this is the other runtime-mutable half of
+  // the same "Demo speed" control.
+  DEMO_SELECT_FLASH_MS: 900,
+
+  // The three presets the header's "Demo speed" dropdown picks between, and
+  // the one picked when nothing's been saved yet (a fresh browser, or the
+  // very first load). 'normal' matches the two defaults just above (today's
+  // post-SLP-session bump); 'fast' matches what the demo ran at before that
+  // bump, for whenever he's comfortable enough to speed back up; 'slow' is
+  // slower still, for an even earlier session or a particularly hard
+  // scenario. Both numbers scale together in each preset (not independently
+  // tunable per preset) since they've moved together both times Lani's
+  // asked for a change so far -- if that stops being true, split them.
+  DEMO_SPEED_PRESETS: {
+    slow: { stepMs: 3200, flashMs: 1400 },
+    normal: { stepMs: 2200, flashMs: 900 },
+    fast: { stepMs: 1400, flashMs: 400 },
+  },
+  DEFAULT_DEMO_SPEED: 'normal',
 
   // NOTE on the per-step hint during his own ongoing practice (Level 1) and
   // the idle-timeout reminder (prompting-engine.js's _nudge()): there used
@@ -102,3 +145,22 @@ const CONFIG = {
   // on screen, so a single typo can't take down every other scenario.
   SCENARIOS_MANIFEST_URL: 'scenarios/manifest.json',
 };
+
+/** Switches the currently-active demo pacing to one of DEMO_SPEED_PRESETS
+ * (falls back to CONFIG.DEFAULT_DEMO_SPEED for an unrecognized name, e.g. a
+ * stale localStorage value from before a preset was renamed). Mutates
+ * CONFIG.DEMO_STEP_MS / CONFIG.DEMO_SELECT_FLASH_MS in place -- everything
+ * downstream (prompting-engine.js) just reads those two fields plainly, so
+ * this is the one place that needs to know presets exist at all.
+ *
+ * Called once from app.js on load (with whatever speed was last saved to
+ * localStorage, or DEFAULT_DEMO_SPEED if nothing was saved yet), and again
+ * every time the header's "Demo speed" control changes. Only takes effect
+ * for the NEXT demo that runs -- it deliberately does not try to re-pace a
+ * demo that's already mid-walkthrough, which is also why app.js disables
+ * the control while a scenario is running, the same as Scenario/Level. */
+function applyDemoSpeed(name) {
+  const preset = CONFIG.DEMO_SPEED_PRESETS[name] || CONFIG.DEMO_SPEED_PRESETS[CONFIG.DEFAULT_DEMO_SPEED];
+  CONFIG.DEMO_STEP_MS = preset.stepMs;
+  CONFIG.DEMO_SELECT_FLASH_MS = preset.flashMs;
+}

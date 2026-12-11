@@ -6,6 +6,7 @@
 (async function main() {
   const statusBar = document.getElementById('status-bar');
   const loadErrorsEl = document.getElementById('load-errors');
+  const demoSpeedSelect = document.getElementById('demo-speed-select');
   const scenarioSelect = document.getElementById('scenario-select');
   const levelSelect = document.getElementById('level-select');
   const startBtn = document.getElementById('start-btn');
@@ -27,6 +28,7 @@
   const progressRecentHeading = document.getElementById('progress-recent-heading');
   const progressRecentTable = document.getElementById('progress-recent-table');
   const progressRecentTbody = document.getElementById('progress-recent-tbody');
+  const storybookRepeatBtn = document.getElementById('storybook-repeat-btn');
 
   function showStatus(text) {
     statusBar.textContent = text;
@@ -39,6 +41,40 @@
       .map((e) => `<div>Skipped <strong>${e.file}</strong>: ${e.reason}</div>`)
       .join('');
   }
+
+  // ---- Demo speed ---------------------------------------------------------
+  // Lani asked for the Stage-3 demo's pacing (CONFIG.DEMO_STEP_MS /
+  // DEMO_SELECT_FLASH_MS -- see config.js) to be adjustable on the spot
+  // during a real session, rather than something she has to ask to have
+  // changed and redeployed each time. Persisted device-local, same
+  // reasoning as ProgressStore (static site, no backend) -- just a single
+  // plain string, so it gets its own tiny localStorage key rather than
+  // pulling in the whole ProgressStore module for one value. Only pickable
+  // before Start, same as Scenario/Level -- changing it mid-demo wouldn't
+  // re-pace whatever's already playing, so app.js disables it everywhere
+  // those two are disabled (see every other *.disabled = line below).
+  const DEMO_SPEED_STORAGE_KEY = 'tdsnap-trainer-demo-speed';
+  const savedDemoSpeed = (() => {
+    let raw;
+    try {
+      raw = window.localStorage.getItem(DEMO_SPEED_STORAGE_KEY);
+    } catch (e) {
+      raw = null;
+    }
+    // Guard against a stale/unrecognized saved value (e.g. a preset that got
+    // renamed) ever leaving the dropdown showing nothing selected.
+    return raw && CONFIG.DEMO_SPEED_PRESETS[raw] ? raw : CONFIG.DEFAULT_DEMO_SPEED;
+  })();
+  demoSpeedSelect.value = savedDemoSpeed;
+  applyDemoSpeed(savedDemoSpeed);
+  demoSpeedSelect.addEventListener('change', () => {
+    applyDemoSpeed(demoSpeedSelect.value);
+    try {
+      window.localStorage.setItem(DEMO_SPEED_STORAGE_KEY, demoSpeedSelect.value);
+    } catch (e) {
+      console.warn('[app] could not save demo speed preference:', e);
+    }
+  });
 
   // ---- Load pagemap + scenarios ------------------------------------------
   let pageMap;
@@ -79,6 +115,16 @@
     .join('');
 
   // ---- Engines ------------------------------------------------------------
+  // Tracks whichever scenario/level is actually in flight, purely so the
+  // storybook's onRepeat hook (below) knows what to re-start a ProgressStore
+  // run for -- the Storybook instance itself is built once at startup, long
+  // before any particular scenario is chosen, so it can't close over a
+  // per-run scenario/level the way the startBtn click handler can. Set
+  // right when a run starts (startBtn handler) and cleared once it ends
+  // (onScenarioComplete, or the catch block below).
+  let currentScenario = null;
+  let currentLevel = null;
+
   const scanEngine = new ScanEngine(gridEl, () => {});
   const storybook = new Storybook({
     overlayEl: document.getElementById('storybook-overlay'),
@@ -89,6 +135,19 @@
     // last line of the story stays visible (instead of vanishing with the
     // overlay) once it's time for him to actually make a choice.
     onLegText: showStatus,
+    // Lani asked for a "Repeat story" button after a real session where she
+    // and the therapists got talking mid-story and enough real time passed
+    // that restarting him from the beginning was fairer than expecting him
+    // to pick back up where it was paused. Treating that as a fresh
+    // ProgressStore run (not just a fresh Storybook playback) keeps the
+    // Progress panel's numbers meaningful -- without this, that run's
+    // recorded duration would include however long the adults spent
+    // talking, which has nothing to do with how he actually did.
+    onRepeat: () => {
+      if (!currentScenario) return;
+      ProgressStore.abandonCurrentRunIfAny();
+      ProgressStore.startRun(currentScenario.id, currentLevel);
+    },
   });
   const promptingEngine = new PromptingEngine({
     pageMap,
@@ -119,6 +178,7 @@
     startBtn.disabled = true;
     scenarioSelect.disabled = true;
     levelSelect.disabled = true;
+    demoSpeedSelect.disabled = true;
     debugBar.classList.remove('hidden');
     completeBanner.classList.remove('visible');
     debugRunner.start(debugPageSelect.value || undefined);
@@ -132,6 +192,7 @@
     startBtn.disabled = false;
     scenarioSelect.disabled = false;
     levelSelect.disabled = false;
+    demoSpeedSelect.disabled = false;
     debugBar.classList.add('hidden');
     showStatus('Pick a scenario and a level, then press Start.');
   }
@@ -217,6 +278,7 @@
     startBtn.disabled = true;
     scenarioSelect.disabled = true;
     levelSelect.disabled = true;
+    demoSpeedSelect.disabled = true;
     renderProgressPanel();
     progressOverlay.classList.add('visible');
   }
@@ -229,6 +291,7 @@
     startBtn.disabled = false;
     scenarioSelect.disabled = false;
     levelSelect.disabled = false;
+    demoSpeedSelect.disabled = false;
   }
 
   function downloadFile(filename, contents, mimeType) {
@@ -259,7 +322,10 @@
     startBtn.disabled = false;
     scenarioSelect.disabled = false;
     levelSelect.disabled = false;
+    demoSpeedSelect.disabled = false;
     progressToggleBtn.disabled = false;
+    currentScenario = null;
+    currentLevel = null;
     ProgressStore.completeRun();
     completeBanner.textContent = `Great job finding: "${scenario.finalUtterance}"`;
     completeBanner.classList.add('visible');
@@ -281,11 +347,14 @@
     startBtn.disabled = true;
     scenarioSelect.disabled = true;
     levelSelect.disabled = true;
+    demoSpeedSelect.disabled = true;
     progressToggleBtn.disabled = true;
     completeBanner.classList.remove('visible');
 
     const scenario = scenarios[Number(scenarioSelect.value)];
     const level = Number(levelSelect.value);
+    currentScenario = scenario;
+    currentLevel = level;
     ProgressStore.startRun(scenario.id, level);
 
     try {
@@ -294,13 +363,18 @@
       console.error('[app] scenario run failed:', e);
       showStatus('Something went wrong running that scenario -- see the browser console.');
       ProgressStore.abandonCurrentRunIfAny();
+      currentScenario = null;
+      currentLevel = null;
       running = false;
       startBtn.disabled = false;
       scenarioSelect.disabled = false;
       levelSelect.disabled = false;
+      demoSpeedSelect.disabled = false;
       progressToggleBtn.disabled = false;
     }
   });
+
+  storybookRepeatBtn.addEventListener('click', () => storybook.repeat());
 
   showStatus('Pick a scenario and a level, then press Start.');
 })();

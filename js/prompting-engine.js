@@ -295,7 +295,7 @@ class PromptingEngine {
         this.onStatus(visited.label);
         await speakAsync(visited.label);
       });
-      await this.scanEngine.flashSelect(step.buttonId, 400);
+      await this.scanEngine.flashSelect(step.buttonId, CONFIG.DEMO_SELECT_FLASH_MS);
       // Lani caught this directly: for a NAVIGATE button (a category, not
       // yet the final phrase), the only "this one got picked" signal used
       // to be the white scan-demo-select flash just above -- a VISUAL-ONLY

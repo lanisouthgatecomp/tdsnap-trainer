@@ -376,6 +376,26 @@ main {
   display: flex;
 }
 
+/* Adult-operated control, deliberately set apart from the centered
+   story content below it (his switches never reach this button; it's
+   for whoever's running the session to press, same as Start/Debug/
+   Progress in the header). Lani asked for this after a real session
+   where a long adult-side interruption mid-story made it fairer to
+   restart him from the beginning than to let him resume wherever it
+   had been paused -- see storybook.js's repeat(). */
+#storybook-repeat-btn {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: var(--button-bg);
+  border: 1px solid var(--button-border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
 #storybook-image-wrap {
   width: min(70vw, 480px);
   height: min(42vh, 360px);

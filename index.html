@@ -4,12 +4,21 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <title>TD Snap Navigation Trainer</title>
-  <link rel="stylesheet" href="css/style.css?v=13" />
+  <link rel="stylesheet" href="css/style.css?v=14" />
 </head>
 <body>
   <div id="app">
     <header>
       <h1>TD Snap Navigation Trainer</h1>
+
+      <label>
+        Demo speed
+        <select id="demo-speed-select" title="How fast Stage 3's narrated walkthrough steps between buttons and pauses on the one it picks. Only pickable before Start -- like Scenario and Level, it locks for the run once a scenario is underway.">
+          <option value="slow">Slow</option>
+          <option value="normal">Normal</option>
+          <option value="fast">Fast</option>
+        </select>
+      </label>
 
       <label>
         Scenario
@@ -52,6 +61,7 @@
     <div id="complete-banner"></div>
 
     <div id="storybook-overlay">
+      <button id="storybook-repeat-btn" title="Restart the story from the very beginning. For you or the therapist to press -- not him -- if something interrupts partway through (a long pause, a seizure) and it's no longer fair to expect him to pick up where it left off.">&#x21BA; Repeat story</button>
       <div id="storybook-image-wrap">
         <img id="storybook-image" alt="" />
         <div id="storybook-placeholder">&#x1F43B;</div>
@@ -107,7 +117,7 @@
   <!-- Load order matters: config/speech first, then data loaders, then
        engines, then app.js which wires everything together.
 
-       The "?v=13" on every local file below (css included) is a cache-buster:
+       The "?v=14" on every local file below (css included) is a cache-buster:
        GitHub Pages / mobile Safari can keep serving an OLD cached copy of a
        .js or .css file for a while even after a fresh push, with no error
        anywhere -- the old file just quietly runs fine on its own and has no
@@ -116,15 +126,15 @@
        hit. Bump ALL of them together (easiest: find-and-replace "v=3" with
        the next number) whenever pushing a JS/CSS change, pagemap.json is
        fetched with cache:'no-store' already so it doesn't need this. -->
-  <script src="js/config.js?v=13"></script>
-  <script src="js/speech.js?v=13"></script>
-  <script src="js/pagemap-loader.js?v=13"></script>
-  <script src="js/scenario-loader.js?v=13"></script>
-  <script src="js/progress-store.js?v=13"></script>
-  <script src="js/scan-engine.js?v=13"></script>
-  <script src="js/storybook.js?v=13"></script>
-  <script src="js/prompting-engine.js?v=13"></script>
-  <script src="js/debug-mode.js?v=13"></script>
-  <script src="js/app.js?v=13"></script>
+  <script src="js/config.js?v=14"></script>
+  <script src="js/speech.js?v=14"></script>
+  <script src="js/pagemap-loader.js?v=14"></script>
+  <script src="js/scenario-loader.js?v=14"></script>
+  <script src="js/progress-store.js?v=14"></script>
+  <script src="js/scan-engine.js?v=14"></script>
+  <script src="js/storybook.js?v=14"></script>
+  <script src="js/prompting-engine.js?v=14"></script>
+  <script src="js/debug-mode.js?v=14"></script>
+  <script src="js/app.js?v=14"></script>
 </body>
 </html>

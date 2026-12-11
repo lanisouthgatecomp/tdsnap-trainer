@@ -28,15 +28,24 @@ class Storybook {
    *   to a PERSISTENT caption area (the app's status bar) as it's shown, so
    *   the last line of the story stays visible once this overlay closes and
    *   it's time to make a choice, instead of just vanishing with it.
+   * @param {() => void} [onRepeat] - fired every time repeat() actually
+   *   takes effect (not on a no-op click when nothing was waiting). Purely
+   *   an observability hook, same pattern as prompting-engine.js's
+   *   onHelpEvent -- app.js wires it to reset ProgressStore's current run,
+   *   since the real-world reason to repeat the story (a long adult-side
+   *   interruption) would otherwise leave that run's recorded duration
+   *   wildly inflated by dead time that had nothing to do with him.
    */
-  constructor({ overlayEl, imageEl, placeholderEl, textEl, onLegText }) {
+  constructor({ overlayEl, imageEl, placeholderEl, textEl, onLegText, onRepeat }) {
     this.overlayEl = overlayEl;
     this.imageEl = imageEl;
     this.placeholderEl = placeholderEl;
     this.textEl = textEl;
     this.onLegText = onLegText || (() => {});
+    this.onRepeat = onRepeat || (() => {});
     this.active = false;
     this._pendingAdvance = null;
+    this._pendingRepeat = null;
     this._keyHandler = this._onKeyDown.bind(this);
     window.addEventListener('keydown', this._keyHandler);
   }
@@ -46,14 +55,39 @@ class Storybook {
   }
 
   /** Shows each leg in order, waiting for a hand-switch press between each
-   * one. Resolves once he's advanced past the last leg. */
+   * one. Resolves once he's advanced past the last leg.
+   *
+   * Lani asked for this directly after a real session: she and the
+   * therapists got talking mid-story and enough real time passed that it
+   * was no longer fair to expect him to pick up where the story left off --
+   * she wanted a way to restart the story cleanly instead of pressing on
+   * from wherever it happened to be paused. That's repeat() below, wired to
+   * a "Repeat story" button present on EVERY leg (index.html), not just the
+   * last one, since the interruption that prompts it can happen at any
+   * point -- this loop is index-based (not a plain for-of) so repeat() can
+   * reset i back to 0 instead of letting it continue to i+1. */
   async play(legs) {
     this.overlayEl.classList.add('visible');
-    for (const leg of legs) {
-      this._renderLeg(leg);
-      await this._waitForAdvance();
+    let i = 0;
+    while (i < legs.length) {
+      this._renderLeg(legs[i]);
+      const action = await this._waitForAdvanceOrRepeat();
+      i = action === 'repeat' ? 0 : i + 1;
     }
     this.overlayEl.classList.remove('visible');
+  }
+
+  /** Adult-operated control, not something he presses himself (same
+   * category as the header's Start/Debug/Progress buttons) -- restarts the
+   * CURRENT play() call at leg 0, re-narrating from the very beginning.
+   * A no-op if called while nothing's actually waiting (storybook isn't
+   * showing, or he's mid-leg-transition in the brief window between one
+   * resolve and the next render). */
+  repeat() {
+    if (this._pendingRepeat) {
+      this._pendingRepeat();
+      this.onRepeat();
+    }
   }
 
   _renderLeg(leg) {
@@ -80,13 +114,20 @@ class Storybook {
     }
   }
 
-  _waitForAdvance() {
+  _waitForAdvanceOrRepeat() {
     this.active = true;
     return new Promise((resolve) => {
       this._pendingAdvance = () => {
         this.active = false;
         this._pendingAdvance = null;
-        resolve();
+        this._pendingRepeat = null;
+        resolve('advance');
+      };
+      this._pendingRepeat = () => {
+        this.active = false;
+        this._pendingAdvance = null;
+        this._pendingRepeat = null;
+        resolve('repeat');
       };
     });
   }
